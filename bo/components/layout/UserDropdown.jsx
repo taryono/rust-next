@@ -1,11 +1,18 @@
 'use client';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
 import useModalStore from '@/store/modalStore';
 import { useState, useEffect } from 'react';
 
 export default function UserDropdown() {
   const { user, logout } = useAuth();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    logout();
+    router.replace('/login');
+  };
   const { openModal } = useModalStore();
   const [isMobile, setIsMobile] = useState(false);
 
@@ -45,7 +52,7 @@ export default function UserDropdown() {
         </li>
         <li><hr className="dropdown-divider" /></li>
         <li>
-          <button className="dropdown-item text-danger" onClick={logout}>
+          <button className="dropdown-item text-danger" onClick={handleLogout}>
             Logout
           </button>
         </li>

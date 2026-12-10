@@ -68,6 +68,13 @@ const useAuthStore = create((set, get) => ({
      INITIALIZE (NON BLOCKING & SAFE)
   --------------------------------------------- */
   initialize: () => {
+    // Idempoten: initialize dipanggil dari RootLayout, AuthProvider,
+    // dan withAuth. Tanpa guard ini, panggilan susulan membaca cookie
+    // dan bisa menimpa state login yang baru saja terbentuk (race
+    // yang membuat redirect login/logout kadang tidak terjadi).
+    if (get().isInitialized && get().isAuthenticated) {
+      return true;
+    }
     try {
       const accessToken = cookies.getAccessToken();
       const refreshToken = cookies.getRefreshToken();

@@ -7,17 +7,15 @@ import useAuthStore from './authStore';
 export function withAuth(Component) {
     return function ProtectedRoute(props) {
         const router = useRouter();
-        const { isAuthenticated, initialize } = useAuthStore();
+        const { isAuthenticated, isInitialized } = useAuthStore();
 
         useEffect(() => {
-            initialize();
-
-            if (!isAuthenticated) {
-                router.push('/login');
+            if (isInitialized && !isAuthenticated) {
+                router.replace('/login');
             }
-        }, [isAuthenticated, router, initialize]);
+        }, [isAuthenticated, isInitialized, router]);
 
-        if (!isAuthenticated) {
+        if (!isInitialized || !isAuthenticated) {
             return (
                 <div className="min-h-screen flex items-center justify-center">
                     <div className="text-center">

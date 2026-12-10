@@ -78,11 +78,10 @@ export default function LoginPage() {
 
     clearError();
 
-    const result = await login(email, password);
-
-    if (result.success) {
-      router.push('/dashboard');
-    }
+    // Redirect ditangani effect di atas saat isAuthenticated berubah.
+    // Push kedua dari sini berlomba dengan router.replace effect dan
+    // kadang membatalkan navigasi (login sukses tapi tetap di /login).
+    await login(email, password);
   };
 
   /* ---------------------------------------------
