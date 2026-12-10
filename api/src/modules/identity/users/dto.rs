@@ -27,6 +27,9 @@ pub struct UserResponse {
     pub updated_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub roles: Option<Vec<String>>,
+    /// Path foto profil tersimpan ("sftp:users/..." atau "uploads/users/...")
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -102,6 +105,7 @@ impl UserResponse {
             // Dipakai jika updated_at bukan Option (tipe: DateTime)
             updated_at: user.updated_at.to_string(),
             roles: Some(codes),
+            avatar: user.avatar.clone(),
         }
     }
 
@@ -117,6 +121,7 @@ impl UserResponse {
             // Dipakai jika updated_at bukan Option (tipe: DateTime)
             updated_at: user.updated_at.to_string(),
             roles: None,
+            avatar: user.avatar.clone(),
         }
     }
 }
@@ -131,6 +136,7 @@ impl From<entity::users::Model> for UserResponse {
             created_at: model.created_at.to_string(),
             updated_at: model.updated_at.to_string(),
             roles: None,
+            avatar: model.avatar,
         }
     }
 }

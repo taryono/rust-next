@@ -16,7 +16,9 @@ use crate::modules::library::{
     authors, book_categories, book_copies, books, borrowings, publishers,
 };
 // ====================== PLATFORM MODULE ======================
-use crate::modules::platform::{foundation_regulations, foundation_types, foundations, settings};
+use crate::modules::platform::{
+    foundation_regulations, foundation_types, foundations, settings, uploads,
+};
 // ====================== STUDENT MODULE ======================
 use crate::modules::student::{guardians, students};
 use actix_web::web;
@@ -73,6 +75,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     foundation_regulations::routes::configure(cfg);
     foundation_types::routes::configure(cfg);
     settings::routes::configure(cfg);
+    uploads::routes::configure(cfg);
 
     // STUDENT
     guardians::routes::configure(cfg);

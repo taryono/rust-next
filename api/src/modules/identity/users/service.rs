@@ -394,7 +394,8 @@ impl UserService {
             email: Set(data.email),
             password: Set(hashed_password),
             foundation_id: Set(data.foundation_id),
-            avatar: Set(None),
+            // Path hasil FileStorage (SFTP atau fallback lokal)
+            avatar: Set(data.image_path.clone()),
             ..Default::default()
         };
 
@@ -433,6 +434,7 @@ impl UserService {
             latitude: Set(data.latitude),
             longitude: Set(data.longitude),
             timezone: Set(data.timezone),
+            avatar: Set(data.image_path.clone()),
             ..Default::default()
         };
         user_profile.insert(self.repository.conn()).await?;

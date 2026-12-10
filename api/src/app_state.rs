@@ -48,6 +48,8 @@ use crate::modules::platform::foundation_regulations::FoundationRegulationServic
 use crate::modules::platform::foundation_types::FoundationTypeService;
 use crate::modules::platform::foundations::FoundationService;
 use crate::modules::platform::settings::SettingService;
+use crate::modules::platform::uploads::UploadService;
+use crate::storage::FileStorage;
 use crate::modules::student::guardians::GuardianService;
 use crate::modules::student::students::StudentService;
 use std::sync::Arc;
@@ -112,6 +114,10 @@ pub struct AppState {
     // Student
     pub guardian_service: Arc<GuardianService>,
     pub student_service: Arc<StudentService>,
+
+    // Penyimpanan file (SFTP + fallback lokal) & upload chunked
+    pub file_storage: Arc<FileStorage>,
+    pub upload_service: Arc<UploadService>,
 }
 
 impl AppState {
@@ -166,6 +172,9 @@ impl AppState {
         // Student
         guardian_service: GuardianService,
         student_service: StudentService,
+        // Penyimpanan file & upload chunked
+        file_storage: FileStorage,
+        upload_service: UploadService,
     ) -> Self {
         Self {
             config,
@@ -219,6 +228,9 @@ impl AppState {
             // Student
             guardian_service: Arc::new(guardian_service),
             student_service: Arc::new(student_service),
+            // Penyimpanan file & upload chunked
+            file_storage: Arc::new(file_storage),
+            upload_service: Arc::new(upload_service),
         }
     }
 }

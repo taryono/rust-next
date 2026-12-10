@@ -36,8 +36,6 @@ use crate::{
 use actix_multipart::{Field, Multipart};
 use actix_web::{web, HttpResponse, Result};
 use futures_util::StreamExt;
-use tokio::io::AsyncWriteExt; // ✅ hanya tokio, hapus std::fs & std::io::Write
-use uuid::Uuid;
 use validator::Validate;
 
 // ============================================================================
@@ -469,8 +467,10 @@ pub async fn create_multipart(
         .map_err(|e| {
             if let Some(ref path) = saved_image_path {
                 let path = path.clone();
-                tokio::spawn(async move {
-                    let _ = tokio::fs::remove_file(path).await;
+                let storage = app_state.file_storage.clone();
+                // actix spawn (bukan tokio::spawn): future SFTP tidak Send.
+                actix_web::rt::spawn(async move {
+                    storage.delete(&path).await;
                 });
             }
             e
@@ -499,49 +499,41 @@ async fn process_image_field(
         _ => return Ok(None),
     };
 
-    // ✅ SESUDAH
-    let ext = filename.as_str(); // ← jelas &str
+    // Ekstensi = bagian setelah titik terakhir (sebelumnya seluruh nama
+    // file dibandingkan ke daftar ekstensi, sehingga upload selalu ditolak).
+    let ext = filename
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_lowercase();
 
-    if !allowed_ext.iter().any(|e| e == ext) {
-        // ← iter().any() untuk Vec<String> vs &str
+    if !allowed_ext.iter().any(|e| e == &ext) {
         return Err(AppError::BadRequest(format!(
             "Format tidak didukung. Gunakan: {}",
             allowed_ext.join(", ")
         )));
     }
 
-    // ✅ Fix #6: tokio::fs (non-blocking), bukan std::fs
-    let upload_dir = "uploads/users";
-    tokio::fs::create_dir_all(upload_dir)
-        .await
-        .map_err(|e| AppError::InternalServerError(e.to_string()))?;
-
-    let filepath = format!("{}/{}_{}", upload_dir, Uuid::new_v4(), filename);
-    let mut file = tokio::fs::File::create(&filepath)
-        .await
-        .map_err(|e| AppError::InternalServerError(e.to_string()))?;
-
-    // ✅ Fix #7: validasi ukuran file saat streaming
-    let mut total_size = 0usize;
+    // Baca isi gambar dengan batas ukuran, lalu simpan lewat FileStorage:
+    // ke server file SFTP bila bisa, fallback ke folder lokal bila SFTP
+    // tidak merespons/bermasalah.
+    let mut bytes: Vec<u8> = Vec::new();
     while let Some(chunk) = field.next().await {
         let data = chunk.map_err(|e| AppError::BadRequest(e.to_string()))?;
-        total_size += data.len();
-
-        if total_size > max_size {
-            // Cleanup file yang terlanjur dibuat
-            let _ = tokio::fs::remove_file(&filepath).await;
-            return Err(AppError::BadRequest(
-                "Ukuran gambar maksimal 5MB".to_string(),
-            ));
+        if bytes.len() + data.len() > max_size {
+            return Err(AppError::BadRequest(format!(
+                "Ukuran gambar maksimal {}MB",
+                max_size / 1024 / 1024
+            )));
         }
-
-        // ✅ Fix #8: write_all async, error di-map bukan pakai ?
-        file.write_all(&data)
-            .await
-            .map_err(|e| AppError::InternalServerError(e.to_string()))?;
+        bytes.extend_from_slice(&data);
     }
 
-    Ok(Some(filepath))
+    let stored = app_state
+        .file_storage
+        .store_bytes("users", &filename, &bytes)
+        .await?;
+    Ok(Some(stored.path))
 }
 
 async fn process_text_field(field: &mut Field) -> Result<String, AppError> {

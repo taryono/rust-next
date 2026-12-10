@@ -68,6 +68,11 @@ pub fn init_app(db: Database) -> Result<web::Data<AppState>, Box<dyn std::error:
     let guardian_service = crate::modules::student::guardians::init_service(db.clone());
     let student_service = crate::modules::student::students::init_service(db);
 
+    // Penyimpanan file: SFTP bila dikonfigurasi, fallback folder lokal.
+    let file_storage = crate::storage::FileStorage::new(config.clone());
+    let upload_service =
+        crate::modules::platform::uploads::init_service(file_storage.clone());
+
     // ✨ Membuat instance AppState sesuai urutan parameter
     Ok(web::Data::new(AppState::new(
         config,
@@ -120,5 +125,8 @@ pub fn init_app(db: Database) -> Result<web::Data<AppState>, Box<dyn std::error:
         // Student
         guardian_service,
         student_service,
+        // Penyimpanan file & upload chunked
+        file_storage,
+        upload_service,
     )))
 }

@@ -8,6 +8,7 @@ mod filters;
 mod middleware;
 mod modules;
 mod routes;
+mod storage;
 mod traits;
 mod utils;
 use actix_cors::Cors;

@@ -167,6 +167,11 @@ actix-web-httpauth = "0.8.2"
 # actix-multipart → upload file
 
 actix-multipart = "0.7.2"
+
+# russh + russh-sftp → client SFTP murni Rust (tanpa libssh2/OpenSSL sistem)
+# untuk menyimpan file upload ke server dokumen/gambar/video khusus
+russh = "0.54"
+russh-sftp = "2"
 regex = "1.10"
 tracing = "0.1"
 tracing-subscriber = "0.3"
