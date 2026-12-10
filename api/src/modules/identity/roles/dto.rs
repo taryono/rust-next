@@ -27,6 +27,19 @@ pub struct UpdateRoleRequest {
     pub description: Option<String>,
 }
 
+/// Daftar permission yang dimiliki sebuah role.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct RolePermissionsResponse {
+    pub role_id: i64,
+    pub permission_ids: Vec<i64>,
+}
+
+/// Ganti seluruh permission sebuah role dengan daftar ini.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateRolePermissionsRequest {
+    pub permission_ids: Vec<i64>,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct RoleListResponse {
     pub data: Vec<RoleResponse>,

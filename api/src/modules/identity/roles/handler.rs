@@ -1,7 +1,10 @@
 // ============================================================================
 // handler.rs - HTTP Handlers
 // ============================================================================
-use super::dto::{CreateRoleRequest, RoleResponse, UpdateRoleRequest};
+use super::dto::{
+    CreateRoleRequest, RolePermissionsResponse, RoleResponse, UpdateRolePermissionsRequest,
+    UpdateRoleRequest,
+};
 use crate::app_state::AppState;
 use crate::errors::AppError;
 use crate::utils::{
@@ -135,4 +138,51 @@ pub async fn delete(
 ) -> Result<HttpResponse, AppError> {
     app_state.role_service.delete(id.into_inner()).await?;
     Ok(HttpResponse::NoContent().finish())
+}
+
+/// Get permissions assigned to a role
+#[utoipa::path(
+    get,
+    path = "/api/roles/{id}/permissions",
+    params(("id" = i64, Path, description = "Role ID")),
+    responses(
+        (status = 200, description = "Permission IDs milik role", body = RolePermissionsResponse),
+        (status = 404, description = "Role not found")
+    ),
+    tag = "Roles"
+)]
+pub async fn get_permissions(
+    app_state: web::Data<AppState>,
+    id: web::Path<i64>,
+) -> Result<HttpResponse, AppError> {
+    let result = app_state
+        .role_service
+        .get_permissions(id.into_inner())
+        .await?;
+    Ok(HttpResponse::Ok().json(result))
+}
+
+/// Replace all permissions assigned to a role
+#[utoipa::path(
+    put,
+    path = "/api/roles/{id}/permissions",
+    params(("id" = i64, Path, description = "Role ID")),
+    request_body = UpdateRolePermissionsRequest,
+    responses(
+        (status = 200, description = "Permission role diperbarui", body = RolePermissionsResponse),
+        (status = 400, description = "Ada permission_id yang tidak ditemukan"),
+        (status = 404, description = "Role not found")
+    ),
+    tag = "Roles"
+)]
+pub async fn update_permissions(
+    app_state: web::Data<AppState>,
+    id: web::Path<i64>,
+    request: web::Json<UpdateRolePermissionsRequest>,
+) -> Result<HttpResponse, AppError> {
+    let result = app_state
+        .role_service
+        .update_permissions(id.into_inner(), request.into_inner())
+        .await?;
+    Ok(HttpResponse::Ok().json(result))
 }

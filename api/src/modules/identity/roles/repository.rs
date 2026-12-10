@@ -4,10 +4,12 @@
 use crate::config::database::Database;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
+use entity::permissions::{self, Entity as Permission};
+use entity::role_permissions::{self, Entity as RolePermission};
 use entity::roles::{self, Entity as Role};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
-    Set,
+    Set, TransactionTrait,
 };
 
 #[derive(Clone)]
@@ -135,6 +137,70 @@ impl RoleRepository {
             .await
             .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
+        Ok(())
+    }
+
+    /// ID permission aktif yang dimiliki role (semua scope foundation).
+    pub async fn find_permission_ids(&self, role_id: i64) -> Result<Vec<i64>, AppError> {
+        let rows = RolePermission::find()
+            .filter(role_permissions::Column::RoleId.eq(role_id))
+            .filter(role_permissions::Column::DeletedAt.is_null())
+            .all(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        let mut ids: Vec<i64> = rows.into_iter().map(|r| r.permission_id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        Ok(ids)
+    }
+
+    /// Berapa banyak dari id berikut yang benar-benar ada di tabel permissions.
+    pub async fn count_existing_permissions(&self, ids: &[i64]) -> Result<u64, AppError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        Permission::find()
+            .filter(permissions::Column::Id.is_in(ids.iter().copied()))
+            .filter(permissions::Column::DeletedAt.is_null())
+            .count(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))
+    }
+
+    /// Ganti seluruh penugasan permission role dalam satu transaksi.
+    /// Baris baru memakai foundation_id milik role.
+    pub async fn replace_permissions(
+        &self,
+        role: &roles::Model,
+        permission_ids: &[i64],
+    ) -> Result<(), AppError> {
+        let txn = self
+            .conn()
+            .begin()
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+
+        RolePermission::delete_many()
+            .filter(role_permissions::Column::RoleId.eq(role.id))
+            .exec(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+
+        for permission_id in permission_ids {
+            role_permissions::ActiveModel {
+                role_id: Set(role.id),
+                permission_id: Set(*permission_id),
+                foundation_id: Set(Some(role.foundation_id)),
+                ..Default::default()
+            }
+            .insert(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        }
+
+        txn.commit()
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
         Ok(())
     }
 }

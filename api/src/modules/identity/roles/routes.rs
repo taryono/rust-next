@@ -13,6 +13,11 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("", web::get().to(handler::get_all))
             .route("/{id}", web::get().to(handler::get_by_id))
             .route("/{id}", web::put().to(handler::update))
-            .route("/{id}", web::delete().to(handler::delete)),
+            .route("/{id}", web::delete().to(handler::delete))
+            .route("/{id}/permissions", web::get().to(handler::get_permissions))
+            .route(
+                "/{id}/permissions",
+                web::put().to(handler::update_permissions),
+            ),
     );
 }

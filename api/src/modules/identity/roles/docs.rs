@@ -1,7 +1,10 @@
 // ============================================================================
 // docs.rs - OpenAPI Documentation
 // ============================================================================
-use super::dto::{CreateRoleRequest, RoleResponse, UpdateRoleRequest};
+use super::dto::{
+    CreateRoleRequest, RolePermissionsResponse, RoleResponse, UpdateRolePermissionsRequest,
+    UpdateRoleRequest,
+};
 use super::handler;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 use utoipa::OpenApi;
@@ -14,12 +17,16 @@ use utoipa::OpenApi;
         handler::create,
         handler::update,
         handler::delete,
+        handler::get_permissions,
+        handler::update_permissions,
     ),
     components(
         schemas(
             RoleResponse,
             CreateRoleRequest,
             UpdateRoleRequest,
+            RolePermissionsResponse,
+            UpdateRolePermissionsRequest,
             PaginatedResponse<RoleResponse>,
             PaginationParams,
         )

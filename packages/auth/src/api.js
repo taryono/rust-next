@@ -275,6 +275,10 @@ export const api = {
     createRole: (data) => axiosInstance.post('/api/roles', data),
     updateRole: (id, data) => axiosInstance.put(`/api/roles/${id}`, data),
     deleteRole: (id) => axiosInstance.delete(`/api/roles/${id}`),
+    // Penugasan permission ke role (halaman Role Permissions)
+    getRolePermissions: (roleId) => axiosInstance.get(`/api/roles/${roleId}/permissions`),
+    updateRolePermissions: (roleId, permissionIds) =>
+        axiosInstance.put(`/api/roles/${roleId}/permissions`, { permission_ids: permissionIds }),
 
      // Permissions 
     getPermissions: (params = '') => axiosInstance.get(`/api/permissions${params}`),

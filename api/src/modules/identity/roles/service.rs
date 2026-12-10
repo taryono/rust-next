@@ -2,7 +2,10 @@
 // api/src/modules/roles/service.rs
 // service.rs - Business Logic Only
 // ============================================================================
-use super::dto::{CreateRoleRequest, RoleResponse, UpdateRoleRequest};
+use super::dto::{
+    CreateRoleRequest, RolePermissionsResponse, RoleResponse, UpdateRolePermissionsRequest,
+    UpdateRoleRequest,
+};
 use super::repository::RoleRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -136,6 +139,54 @@ impl RoleService {
     }
 
     /// Delete role
+    /// Permission yang saat ini dimiliki role.
+    pub async fn get_permissions(&self, role_id: i64) -> Result<RolePermissionsResponse, AppError> {
+        self.repository
+            .find_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::NotFoundError("Role not found".to_string()))?;
+        let permission_ids = self.repository.find_permission_ids(role_id).await?;
+        Ok(RolePermissionsResponse {
+            role_id,
+            permission_ids,
+        })
+    }
+
+    /// Ganti seluruh permission role (dipakai halaman Role Permissions).
+    pub async fn update_permissions(
+        &self,
+        role_id: i64,
+        request: UpdateRolePermissionsRequest,
+    ) -> Result<RolePermissionsResponse, AppError> {
+        let role = self
+            .repository
+            .find_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::NotFoundError("Role not found".to_string()))?;
+
+        let mut permission_ids = request.permission_ids;
+        permission_ids.sort_unstable();
+        permission_ids.dedup();
+
+        let existing = self
+            .repository
+            .count_existing_permissions(&permission_ids)
+            .await?;
+        if existing != permission_ids.len() as u64 {
+            return Err(AppError::BadRequest(
+                "Ada permission_id yang tidak ditemukan".to_string(),
+            ));
+        }
+
+        self.repository
+            .replace_permissions(&role, &permission_ids)
+            .await?;
+        Ok(RolePermissionsResponse {
+            role_id,
+            permission_ids,
+        })
+    }
+
     pub async fn delete(&self, id: i64) -> Result<(), AppError> {
         // Check if exists
         self.repository
