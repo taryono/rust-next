@@ -10,6 +10,7 @@ services:
       context: ./bo
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_APP_CONTEXT: bo
     ports:
       - "3001:3000"
     environment:
@@ -22,6 +23,7 @@ services:
       context: ./onboarding
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_APP_CONTEXT: onboarding
     ports:
       - "3002:3000"
     environment:
@@ -34,6 +36,7 @@ services:
       context: ./portal
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_APP_CONTEXT: portal
     ports:
       - "3003:3000"
     environment:

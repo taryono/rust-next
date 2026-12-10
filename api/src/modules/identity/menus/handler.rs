@@ -1,7 +1,9 @@
 // ============================================================================
 // api/src/modules/menus/handler.rs
 // ============================================================================
-use super::dto::{CreateMenuRequest, MenuResponse, MenuTree, UpdateMenuRequest};
+use super::dto::{
+    CreateMenuRequest, MenuDetailResponse, MenuResponse, MenuTree, MyMenusQuery, UpdateMenuRequest,
+};
 use crate::app_state::AppState;
 use crate::context::ServiceContext;
 use crate::errors::AppError;
@@ -44,7 +46,7 @@ pub async fn create(
     tag = "Menus",
     params(("id" = i64, Path, description = "Menu ID")),
     responses(
-        (status = 200, description = "Menu found", body = MenuResponse),
+        (status = 200, description = "Menu found", body = MenuDetailResponse),
         (status = 404, description = "Menu not found"),
         (status = 401, description = "Unauthorized"),
     ),
@@ -153,10 +155,16 @@ pub async fn delete(
 pub async fn get_my_menus(
     app_state: web::Data<AppState>,
     ctx: ServiceContext,
+    query: web::Query<MyMenusQuery>,
 ) -> Result<HttpResponse, AppError> {
     let menus = app_state
         .menu_service
-        .get_menus_for_user(ctx.user_id, ctx.foundation_id, &ctx.permissions)
+        .get_menus_for_user(
+            ctx.user_id,
+            ctx.foundation_id,
+            &ctx.permissions,
+            query.context.as_deref(),
+        )
         .await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success(menus)))

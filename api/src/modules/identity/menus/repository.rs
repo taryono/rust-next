@@ -4,10 +4,14 @@
 use crate::config::database::Database;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
+use entity::menu_permissions::{self, Entity as MenuPermission};
+use entity::menu_roles::{self, Entity as MenuRole};
 use entity::menus::{self, Entity as Menu};
+use entity::permissions::{self, Entity as Permission};
+use entity::roles::{self, Entity as Role};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
-    Set,
+    QuerySelect, Set, TransactionTrait,
 };
 
 #[derive(Clone)]
@@ -25,8 +29,21 @@ impl MenuRepository {
         self.db.get_connection()
     }
 
-    /// Create new menu
+    /// Create new menu.
+    /// Kolom menus.id tidak AUTO_INCREMENT, jadi id dibuat max+1 di sini.
     pub async fn create(&self, active_model: menus::ActiveModel) -> Result<menus::Model, AppError> {
+        let mut active_model = active_model;
+        if matches!(active_model.id, sea_orm::ActiveValue::NotSet) {
+            let max_id: Option<i64> = Menu::find()
+                .select_only()
+                .column_as(menus::Column::Id.max(), "max_id")
+                .into_tuple()
+                .one(self.conn())
+                .await
+                .map_err(|e| AppError::DatabaseError(e.to_string()))?
+                .flatten();
+            active_model.id = Set(max_id.unwrap_or(0) + 1);
+        }
         active_model
             .insert(self.conn())
             .await
@@ -126,13 +143,128 @@ impl MenuRepository {
             .map_err(|e| AppError::DatabaseError(e.to_string()))
     }
 
-    /// Delete menu
+    /// Delete menu beserta pembatasan role/permission-nya.
     pub async fn delete(&self, id: i64) -> Result<(), AppError> {
-        Menu::delete_by_id(id)
-            .exec(self.conn())
+        let txn = self
+            .conn()
+            .begin()
             .await
             .map_err(|e| AppError::DatabaseError(e.to_string()))?;
-
+        MenuRole::delete_many()
+            .filter(menu_roles::Column::MenuId.eq(id))
+            .exec(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        MenuPermission::delete_many()
+            .filter(menu_permissions::Column::MenuId.eq(id))
+            .exec(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        Menu::delete_by_id(id)
+            .exec(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        txn.commit()
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
         Ok(())
+    }
+
+    /// Jumlah submenu langsung di bawah menu ini.
+    pub async fn count_children(&self, id: i64) -> Result<u64, AppError> {
+        Menu::find()
+            .filter(menus::Column::ParentId.eq(id))
+            .count(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))
+    }
+
+    /// Pembatasan tampil menu: (role_ids, permission_ids).
+    pub async fn find_access(&self, menu_id: i64) -> Result<(Vec<i64>, Vec<i64>), AppError> {
+        let role_ids = MenuRole::find()
+            .filter(menu_roles::Column::MenuId.eq(menu_id))
+            .all(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?
+            .into_iter()
+            .map(|r| r.role_id)
+            .collect();
+        let permission_ids = MenuPermission::find()
+            .filter(menu_permissions::Column::MenuId.eq(menu_id))
+            .all(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?
+            .into_iter()
+            .map(|r| r.permission_id)
+            .collect();
+        Ok((role_ids, permission_ids))
+    }
+
+    /// Ganti seluruh pembatasan role/permission menu dalam satu transaksi.
+    pub async fn replace_access(
+        &self,
+        menu_id: i64,
+        role_ids: &[i64],
+        permission_ids: &[i64],
+    ) -> Result<(), AppError> {
+        let txn = self
+            .conn()
+            .begin()
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        MenuRole::delete_many()
+            .filter(menu_roles::Column::MenuId.eq(menu_id))
+            .exec(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        MenuPermission::delete_many()
+            .filter(menu_permissions::Column::MenuId.eq(menu_id))
+            .exec(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        for role_id in role_ids {
+            menu_roles::ActiveModel {
+                menu_id: Set(menu_id),
+                role_id: Set(*role_id),
+            }
+            .insert(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        }
+        for permission_id in permission_ids {
+            menu_permissions::ActiveModel {
+                menu_id: Set(menu_id),
+                permission_id: Set(*permission_id),
+            }
+            .insert(&txn)
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        }
+        txn.commit()
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        Ok(())
+    }
+
+    pub async fn count_existing_roles(&self, ids: &[i64]) -> Result<u64, AppError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        Role::find()
+            .filter(roles::Column::Id.is_in(ids.iter().copied()))
+            .count(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))
+    }
+
+    pub async fn count_existing_permissions(&self, ids: &[i64]) -> Result<u64, AppError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        Permission::find()
+            .filter(permissions::Column::Id.is_in(ids.iter().copied()))
+            .count(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))
     }
 }

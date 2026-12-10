@@ -12,11 +12,29 @@ pub struct MenuResponse {
     pub id: i64,
     pub key: String,
     pub label: String,
+    pub foundation_id: i64,
     pub href: Option<String>,
     pub icon: Option<String>,
     pub parent_id: Option<i64>,
     pub sort_order: i16,
     pub menu_context: Option<String>,
+    pub is_active: bool,
+}
+
+/// Detail menu untuk halaman Kelola Menu, termasuk pembatasan tampilnya.
+/// role_ids/permission_ids kosong = menu tampil untuk semua user login.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct MenuDetailResponse {
+    #[serde(flatten)]
+    pub menu: MenuResponse,
+    pub role_ids: Vec<i64>,
+    pub permission_ids: Vec<i64>,
+}
+
+/// Query GET /api/menus/my-menus?context=bo|portal|onboarding
+#[derive(Debug, Clone, Deserialize)]
+pub struct MyMenusQuery {
+    pub context: Option<String>,
 }
 
 // ✅ Fix stack overflow — gunakan Box<MenuTree> untuk children
@@ -66,7 +84,13 @@ pub struct CreateMenuRequest {
     pub icon: Option<String>,
     pub parent_id: Option<i64>,  // ✅ tambah untuk nested menu
     pub sort_order: Option<i16>, // ✅ tambah untuk ordering
+    /// Portal tujuan: "bo", "portal", "onboarding", atau "global" (semua).
     pub menu_context: Option<String>,
+    pub is_active: Option<bool>,
+    /// Role yang boleh melihat menu ini; kosong = semua role.
+    pub role_ids: Option<Vec<i64>>,
+    /// Permission yang disyaratkan; kosong = tanpa syarat permission.
+    pub permission_ids: Option<Vec<i64>>,
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema, Validate)]
@@ -79,9 +103,24 @@ pub struct UpdateMenuRequest {
 
     pub href: Option<String>,
     pub icon: Option<String>,
-    pub parent_id: Option<i64>,
+    /// Double-option: field tidak dikirim = tidak diubah,
+    /// null eksplisit = jadikan menu root.
+    #[serde(default, deserialize_with = "double_option")]
+    pub parent_id: Option<Option<i64>>,
     pub sort_order: Option<i16>,
     pub menu_context: Option<String>,
+    pub is_active: Option<bool>,
+    /// Bila dikirim, mengganti seluruh pembatasan role menu ini.
+    pub role_ids: Option<Vec<i64>>,
+    /// Bila dikirim, mengganti seluruh pembatasan permission menu ini.
+    pub permission_ids: Option<Vec<i64>>,
+}
+
+fn double_option<'de, D>(deserializer: D) -> Result<Option<Option<i64>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    serde::Deserialize::deserialize(deserializer).map(Some)
 }
 
 // ============================================================
@@ -94,11 +133,13 @@ impl From<entity::menus::Model> for MenuResponse {
             id: model.id,
             key: model.key,
             label: model.label,
+            foundation_id: model.foundation_id,
             href: model.href,
             icon: model.icon,
             parent_id: model.parent_id,
             sort_order: model.sort_order,
             menu_context: model.menu_context,
+            is_active: model.is_active != 0,
         }
     }
 }

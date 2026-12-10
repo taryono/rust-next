@@ -1,7 +1,7 @@
 // ============================================================================
 // docs.rs - OpenAPI Documentation
 // ============================================================================
-use super::dto::{CreateMenuRequest, MenuResponse, UpdateMenuRequest};
+use super::dto::{CreateMenuRequest, MenuDetailResponse, MenuResponse, UpdateMenuRequest};
 use super::handler;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 use utoipa::OpenApi;
@@ -19,6 +19,7 @@ use utoipa::OpenApi;
     components(
         schemas(
             MenuResponse,
+            MenuDetailResponse,
             CreateMenuRequest,
             UpdateMenuRequest,
             PaginatedResponse<MenuResponse>,

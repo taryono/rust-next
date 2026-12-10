@@ -139,7 +139,10 @@ const useAuthStore = create((set, get) => ({
   --------------------------------------------- */
   fetchMenus: async () => {
     try {
-      const response = await api.getMyMenus();
+      // Portal peminta menu: NEXT_PUBLIC_APP_CONTEXT di tiap app
+      // (bo/portal/onboarding); default 'bo' untuk pengembangan lokal.
+      const context = process.env.NEXT_PUBLIC_APP_CONTEXT || 'bo';
+      const response = await api.getMyMenus(context);
       const menus = Array.isArray(response?.data) ? response.data : [];
       set({ menus });
       try {

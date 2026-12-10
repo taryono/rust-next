@@ -32,6 +32,7 @@ const treeMenuConfig = [
       { key: 'role', label: 'Role', href: '/dashboard/roles', icon: 'ti ti-shield' },
       { key: 'permission', label: 'Permission', href: '/dashboard/permissions', icon: 'ti ti-key' },
       { key: 'role_permission', label: 'Role Permissions', href: '/dashboard/role-permissions', icon: 'ti ti-link' },
+      { key: 'menus', label: 'Kelola Menu', href: '/dashboard/menus', icon: 'ti ti-menu-2' },
     ]
   },
 

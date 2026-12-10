@@ -71,8 +71,12 @@ async fn main() -> std::io::Result<()> {
         log::info!("Swagger authentication enabled");
     }
 
+    // actix-governor: per_second(n) berarti 1 token pulih tiap n detik,
+    // jadi per_second(10) hanya mengizinkan 1 request/10 detik setelah
+    // burst habis (halaman admin cepat kena 429). Untuk 10 request/detik
+    // yang benar per_millisecond(100).
     let governor_conf = GovernorConfigBuilder::default()
-        .per_second(10)
+        .per_millisecond(100)
         .burst_size(20)
         .finish()
         .unwrap();

@@ -1,7 +1,9 @@
 // ============================================================================
 // api/src/modules/menus/service.rs
 // ============================================================================
-use super::dto::{CreateMenuRequest, FlatMenu, MenuResponse, MenuTree, UpdateMenuRequest};
+use super::dto::{
+    CreateMenuRequest, FlatMenu, MenuDetailResponse, MenuResponse, MenuTree, UpdateMenuRequest,
+};
 use super::repository::MenuRepository;
 use crate::context::service_context::ServiceContext;
 use crate::errors::AppError;
@@ -44,33 +46,44 @@ impl MenuService {
             ));
         }
 
+        let role_ids = dedup(request.role_ids.clone().unwrap_or_default());
+        let permission_ids = dedup(request.permission_ids.clone().unwrap_or_default());
+        self.validate_access_ids(&role_ids, &permission_ids).await?;
+
         let active_model = menus::ActiveModel {
             key: Set(request.key),
             label: Set(request.label),
-            href: Set(request.href),
-            icon: Set(request.icon),
+            href: Set(empty_to_none(request.href)),
+            icon: Set(empty_to_none(request.icon)),
             parent_id: Set(request.parent_id), // ✅ tambah
             sort_order: Set(request.sort_order.unwrap_or(0)), // ✅ tambah
-            menu_context: Set(request.menu_context),
+            menu_context: Set(empty_to_none(request.menu_context)),
+            is_active: Set(request.is_active.unwrap_or(true) as i8),
             ..Default::default()
         }
         .set_foundation(ctx)
         .set_created_by(ctx)
         .set_updated_at(ctx);
 
-        Ok(MenuResponse::from(
-            self.repository.create(active_model).await?,
-        ))
+        let created = self.repository.create(active_model).await?;
+        self.repository
+            .replace_access(created.id, &role_ids, &permission_ids)
+            .await?;
+        Ok(MenuResponse::from(created))
     }
 
-    pub async fn get_by_id(&self, id: i64) -> Result<MenuResponse, AppError> {
+    pub async fn get_by_id(&self, id: i64) -> Result<MenuDetailResponse, AppError> {
         let menu = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Menu not found".to_string()))?;
-
-        Ok(MenuResponse::from(menu))
+        let (role_ids, permission_ids) = self.repository.find_access(id).await?;
+        Ok(MenuDetailResponse {
+            menu: MenuResponse::from(menu),
+            role_ids,
+            permission_ids,
+        })
     }
 
     pub async fn get_all(
@@ -134,25 +147,46 @@ impl MenuService {
         if let Some(label) = request.label {
             active_model.label = Set(label);
         }
-        if let Some(href) = request.href {
-            active_model.href = Set(Some(href));
+        if request.href.is_some() {
+            active_model.href = Set(empty_to_none(request.href));
         }
-        if let Some(icon) = request.icon {
-            active_model.icon = Set(Some(icon));
+        if request.icon.is_some() {
+            active_model.icon = Set(empty_to_none(request.icon));
         }
         if let Some(parent_id) = request.parent_id {
-            active_model.parent_id = Set(Some(parent_id));
+            if parent_id == Some(id) {
+                return Err(AppError::BadRequest(
+                    "Menu tidak boleh menjadi induk dirinya sendiri".to_string(),
+                ));
+            }
+            active_model.parent_id = Set(parent_id);
         }
         if let Some(sort_order) = request.sort_order {
             active_model.sort_order = Set(sort_order);
         }
-        if let Some(menu_context) = request.menu_context {
-            active_model.menu_context = Set(Some(menu_context));
+        if request.menu_context.is_some() {
+            active_model.menu_context = Set(empty_to_none(request.menu_context));
+        }
+        if let Some(is_active) = request.is_active {
+            active_model.is_active = Set(is_active as i8);
         }
 
         active_model.updated_at = Set(chrono::Utc::now());
 
         let updated = self.repository.update(id, active_model).await?;
+
+        // Pembatasan tampil: ganti sisi yang dikirim, pertahankan sisi lain.
+        if request.role_ids.is_some() || request.permission_ids.is_some() {
+            let (current_roles, current_permissions) =
+                self.repository.find_access(id).await?;
+            let role_ids = dedup(request.role_ids.unwrap_or(current_roles));
+            let permission_ids = dedup(request.permission_ids.unwrap_or(current_permissions));
+            self.validate_access_ids(&role_ids, &permission_ids).await?;
+            self.repository
+                .replace_access(id, &role_ids, &permission_ids)
+                .await?;
+        }
+
         Ok(MenuResponse::from(updated))
     }
 
@@ -162,7 +196,33 @@ impl MenuService {
             .await?
             .ok_or_else(|| AppError::not_found("Menu not found".to_string()))?;
 
+        if self.repository.count_children(id).await? > 0 {
+            return Err(AppError::BadRequest(
+                "Menu masih punya submenu; hapus atau pindahkan submenunya dulu".to_string(),
+            ));
+        }
+
         self.repository.delete(id).await
+    }
+
+    async fn validate_access_ids(
+        &self,
+        role_ids: &[i64],
+        permission_ids: &[i64],
+    ) -> Result<(), AppError> {
+        if self.repository.count_existing_roles(role_ids).await? != role_ids.len() as u64 {
+            return Err(AppError::BadRequest(
+                "Ada role_id yang tidak ditemukan".to_string(),
+            ));
+        }
+        if self.repository.count_existing_permissions(permission_ids).await?
+            != permission_ids.len() as u64
+        {
+            return Err(AppError::BadRequest(
+                "Ada permission_id yang tidak ditemukan".to_string(),
+            ));
+        }
+        Ok(())
     }
 
     // ============================================================
@@ -173,6 +233,7 @@ impl MenuService {
         user_id: i64,
         foundation_id: i64,
         permission_codes: &[String],
+        context: Option<&str>,
     ) -> Result<Vec<Box<MenuTree>>, AppError> {
         // ✅ konsisten pakai AppError
         let user_role_ids = self.get_user_role_ids(user_id).await?;
@@ -183,7 +244,7 @@ impl MenuService {
         // role_permissions tanpa scope yayasan dan tanpa izin langsung,
         // sehingga menu bisa berbeda dari klaim JWT.)
         let flat_menus = self
-            .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id)
+            .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id, context)
             .await?;
 
         Ok(Self::build_menu_tree(&flat_menus, None))
@@ -208,6 +269,7 @@ impl MenuService {
         user_role_ids: &[i64],
         permission_codes: &[String],
         foundation_id: i64,
+        context: Option<&str>,
     ) -> Result<Vec<FlatMenu>, AppError> {
         // Load menu_roles entries
         let all_menu_role_entries: Vec<(i64, i64)> = menu_roles::Entity::find()
@@ -283,7 +345,15 @@ impl MenuService {
                     !menus_with_roles.contains(&menu.id) || menus_role_matched.contains(&menu.id);
                 let perm_ok = !menus_with_permissions.contains(&menu.id)
                     || menus_perm_matched.contains(&menu.id);
-                role_ok && perm_ok
+                // Menu tanpa context / context "global" tampil di semua
+                // portal; selain itu hanya di portal yang cocok.
+                let context_ok = match (context, menu.menu_context.as_deref()) {
+                    (None, _) => true,
+                    (Some(_), None) => true,
+                    (Some(_), Some("global")) => true,
+                    (Some(ctx), Some(menu_ctx)) => ctx == menu_ctx,
+                };
+                role_ok && perm_ok && context_ok
             })
             .map(FlatMenu::from) // ✅ pakai From trait yang sudah diimplementasi
             .collect();
@@ -316,4 +386,14 @@ impl MenuService {
             })
             .collect()
     }
+}
+
+fn dedup(mut ids: Vec<i64>) -> Vec<i64> {
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
+fn empty_to_none(value: Option<String>) -> Option<String> {
+    value.filter(|v| !v.trim().is_empty())
 }

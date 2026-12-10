@@ -190,9 +190,18 @@ export const api = {
     register: (data) => axiosInstance.post('/api/auth/register', data),
     refresh: (refreshToken) => axiosInstance.post('/api/auth/refresh', { refresh_token: refreshToken }),
     getMenu: () => axiosInstance.get('/api/menus'),
+    // Kelola Menu (admin): CRUD menu + pembatasan role/permission tampil.
+    getMenus: (params = '') => axiosInstance.get(`/api/menus${params}`),
+    getMenuById: (id) => axiosInstance.get(`/api/menus/${id}`),
+    createMenu: (data) => axiosInstance.post('/api/menus', data),
+    updateMenu: (id, data) => axiosInstance.put(`/api/menus/${id}`, data),
+    deleteMenu: (id) => axiosInstance.delete(`/api/menus/${id}`),
     // Menu milik user yang sedang login, sudah terfilter role + permission
     // di backend (resolve_user_permissions saat login -> klaim JWT).
-    getMyMenus: () => axiosInstance.get('/api/menus/my-menus'),
+    // context = portal peminta: 'bo' | 'portal' | 'onboarding';
+    // menu ber-context 'global'/kosong tampil di semua portal.
+    getMyMenus: (context) =>
+        axiosInstance.get('/api/menus/my-menus', { params: context ? { context } : {} }),
     // Users
     getUsers: (params = '') => axiosInstance.get(`/api/users${params}`),
     getUserById: (id) => axiosInstance.get(`/api/users/${id}`),
