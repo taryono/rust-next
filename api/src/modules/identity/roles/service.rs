@@ -7,6 +7,7 @@ use super::dto::{
     UpdateRoleRequest,
 };
 use super::repository::RoleRepository;
+use crate::context::service_context::ServiceContext;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 use entity::roles;
@@ -24,7 +25,7 @@ impl RoleService {
     }
 
     /// Create new role with validation
-    pub async fn create(&self, request: CreateRoleRequest) -> Result<RoleResponse, AppError> {
+    pub async fn create(&self, ctx: &ServiceContext, request: CreateRoleRequest) -> Result<RoleResponse, AppError> {
         // Validate request
         request
             .validate()
@@ -33,7 +34,7 @@ impl RoleService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -43,7 +44,7 @@ impl RoleService {
 
         // Build entity with parsed dates
         let active_model = roles::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             description: Set(request.description),
             created_at: Set(chrono::Utc::now()),
@@ -95,6 +96,7 @@ impl RoleService {
     /// Update role
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateRoleRequest,
     ) -> Result<RoleResponse, AppError> {

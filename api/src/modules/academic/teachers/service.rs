@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{CreateTeacherRequest, TeacherResponse, UpdateTeacherRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::TeacherRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -21,7 +22,7 @@ impl TeacherService {
     }
 
     /// Create new teacher with validation
-    pub async fn create(&self, request: CreateTeacherRequest) -> Result<TeacherResponse, AppError> {
+    pub async fn create(&self, ctx: &ServiceContext, request: CreateTeacherRequest) -> Result<TeacherResponse, AppError> {
         // Validate request
         request
             .validate()
@@ -30,7 +31,7 @@ impl TeacherService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -41,7 +42,7 @@ impl TeacherService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let mut active_model = teachers::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             user_id: Set(request.user_id),
             name: Set(request.name),
             created_at: Set(chrono::Utc::now()),
@@ -105,6 +106,7 @@ impl TeacherService {
     /// Update teacher
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateTeacherRequest,
     ) -> Result<TeacherResponse, AppError> {

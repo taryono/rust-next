@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{BookResponse, CreateBookRequest, UpdateBookRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::BookRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -20,14 +21,14 @@ impl BookService {
         Self { repository }
     }
 
-    pub async fn create(&self, request: CreateBookRequest) -> Result<BookResponse, AppError> {
+    pub async fn create(&self, ctx: &ServiceContext, request: CreateBookRequest) -> Result<BookResponse, AppError> {
         request
             .validate()
             .map_err(|e| AppError::validation(e.to_string()))?;
 
         if let Some(_) = self
             .repository
-            .find_by_title(&request.title, request.foundation_id)
+            .find_by_title(&request.title, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -36,7 +37,7 @@ impl BookService {
         }
 
         let active_model = books::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             school_id: Set(request.school_id),
             title: Set(request.title),
             isbn: Set(request.isbn),
@@ -100,6 +101,7 @@ impl BookService {
 
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateBookRequest,
     ) -> Result<BookResponse, AppError> {
@@ -113,7 +115,8 @@ impl BookService {
             .await?
             .ok_or_else(|| AppError::not_found("Book not found".to_string()))?;
 
-        let foundation_id = request.foundation_id.unwrap_or(existing.foundation_id);
+        // foundation_id record tidak berubah lewat update.
+        let foundation_id = existing.foundation_id;
 
         if let Some(ref title) = request.title {
             if title != &existing.title {
@@ -135,9 +138,6 @@ impl BookService {
             ..Default::default()
         };
 
-        if let Some(fid) = request.foundation_id {
-            active_model.foundation_id = Set(fid);
-        }
         if let Some(sid) = request.school_id {
             active_model.school_id = Set(sid);
         }

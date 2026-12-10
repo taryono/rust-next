@@ -32,9 +32,30 @@ const initialState = {
   // Menu hasil filter backend berdasarkan role + permission user
   // (GET /api/menus/my-menus), disimpan setelah login berhasil.
   menus: [],
+  // Sesi yayasan efektif dari JWT: { foundation_id, foundation_name,
+  // home_foundation_id, can_cross_foundation, as_foundation_id, as_role }
+  session: null,
 };
 
 const MENUS_STORAGE_KEY = 'menus';
+const SESSION_STORAGE_KEY = 'session';
+
+const extractSession = (data) => ({
+  foundation_id: data.foundation_id ?? data.user?.foundation_id ?? null,
+  foundation_name: data.foundation_name ?? '',
+  home_foundation_id: data.home_foundation_id ?? data.user?.foundation_id ?? null,
+  can_cross_foundation: !!data.can_cross_foundation,
+  as_foundation_id: data.as_foundation_id ?? null,
+  as_role: data.as_role ?? null,
+  as_role_id: data.as_role_id ?? null,
+});
+
+const persistSession = (session) => {
+  try {
+    if (session) localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    else localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {}
+};
 
 /* ========================================================
    STORE
@@ -57,6 +78,13 @@ const useAuthStore = create((set, get) => ({
         return false;
       }
 
+      let storedSession = null;
+      try {
+        storedSession = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+      } catch {
+        storedSession = null;
+      }
+
       let storedMenus = [];
       try {
         storedMenus = JSON.parse(localStorage.getItem(MENUS_STORAGE_KEY) || '[]');
@@ -71,6 +99,7 @@ const useAuthStore = create((set, get) => ({
         isAuthenticated: true,
         isInitialized: true,
         menus: Array.isArray(storedMenus) ? storedMenus : [],
+        session: storedSession,
       });
 
       // Segarkan menu dari API di latar belakang (izin bisa berubah).
@@ -101,17 +130,19 @@ const useAuthStore = create((set, get) => ({
       }
 
       const { access_token, refresh_token, user } = response.data;
+      const session = extractSession(response.data);
 
       // Persist
       cookies.setTokens(access_token, refresh_token);
       cookies.setUser(user);
+      persistSession(session);
 
       set({
         user: normalizeUser(user),
         accessToken: access_token,
         refreshToken: refresh_token,
         isAuthenticated: true,
-
+        session,
         isLoading: false,
         error: null,
       });
@@ -131,6 +162,39 @@ const useAuthStore = create((set, get) => ({
       });
 
       return { success: false, error: message };
+    }
+  },
+
+  /* ---------------------------------------------
+     LOGIN-AS (lintas yayasan, system_owner / yayasan 1)
+     foundationId: null = yayasan asal, 0 = semua yayasan,
+     >0 = yayasan tujuan. roleId membatasi akses sebagai role itu.
+  --------------------------------------------- */
+  loginAs: async (foundationId, roleId = null) => {
+    try {
+      const response = await api.loginAs({
+        foundation_id: foundationId,
+        role_id: roleId,
+      });
+      if (!response?.success || !response?.data) {
+        throw new Error(response?.message || 'Login-as gagal');
+      }
+      const { access_token, refresh_token, user } = response.data;
+      const session = extractSession(response.data);
+      cookies.setTokens(access_token, refresh_token);
+      cookies.setUser(user);
+      persistSession(session);
+      set({
+        user: normalizeUser(user),
+        accessToken: access_token,
+        refreshToken: refresh_token,
+        session,
+        error: null,
+      });
+      await get().fetchMenus();
+      return { success: true, session };
+    } catch (error) {
+      return { success: false, error: parseAuthError(error) };
     }
   },
 
@@ -239,6 +303,7 @@ const useAuthStore = create((set, get) => ({
   logout: () => {
     cookies.clearAll();
     try { localStorage.removeItem(MENUS_STORAGE_KEY); } catch {}
+    persistSession(null);
 
     set({
       ...initialState,
@@ -252,6 +317,7 @@ const useAuthStore = create((set, get) => ({
   forceLogout: () => {
     cookies.clearAll();
     try { localStorage.removeItem(MENUS_STORAGE_KEY); } catch {}
+    persistSession(null);
 
     set({
       ...initialState,

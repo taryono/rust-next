@@ -62,7 +62,6 @@ export default function AddAcademicYearModal({ data, onClose, onSuccess }) {
         ? await api.updateAcademicYear(data.id, payload)
         : await api.createAcademicYear({
             ...payload,
-            foundation_id: user?.foundation_id ?? 1,
           });
 
       alertSuccess(isEdit ? 'Tahun ajaran berhasil diperbarui' : 'Tahun ajaran berhasil ditambahkan');

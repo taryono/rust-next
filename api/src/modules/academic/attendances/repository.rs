@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use super::dto::CreateAttendanceRequest;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::config::database::Database;
 use crate::context::ServiceContext;
 use crate::errors::AppError;
@@ -53,7 +54,7 @@ impl AttendanceRepository {
     ) -> Result<(Vec<attendances::Model>, u64), AppError> {
         let foundation_id = ctx.foundation_id;
         let mut query =
-            Attendance::find().filter(attendances::Column::FoundationId.eq(foundation_id));
+            Attendance::find().filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(attendances::Column::FoundationId.eq(foundation_id)));
         // Apply sorting
         if let Some(ref sort_by) = params.sort_by {
             let is_desc = params.sort_order.as_deref() == Some("desc");

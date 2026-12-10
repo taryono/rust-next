@@ -25,11 +25,12 @@ use actix_web::{web, HttpResponse};
 )]
 pub async fn create(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     request: web::Json<CreateEmployeeRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .employee_service
-        .create(request.into_inner())
+        .create(&ctx, request.into_inner())
         .await?;
     Ok(HttpResponse::Created().json(result))
 }
@@ -87,7 +88,7 @@ pub async fn get_all(
 
     match app_state
         .employee_service
-        .get_all(params, Some(foundation_id))
+        .get_all(params, if foundation_id == 0 { None } else { Some(foundation_id) })
         .await
     {
         Ok(roles) => Ok(HttpResponse::Ok().json(ApiResponse::success(roles))),
@@ -114,12 +115,13 @@ pub async fn get_all(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<UpdateEmployeeRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .employee_service
-        .update(id.into_inner(), request.into_inner())
+        .update(&ctx, id.into_inner(), request.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }

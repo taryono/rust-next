@@ -75,7 +75,6 @@ export default function StudentForm({ mode = 'add', data = null, onClose, onRefr
         const errs = {};
         if (!form.user_id) errs.user_id = 'User ID wajib diisi';
         if (!form.name.trim()) errs.name = 'Nama wajib diisi';
-        if (!form.foundation_id) errs.foundation_id = 'Foundation ID wajib diisi';
         if (!form.student_number.trim()) errs.student_number = 'Nomor siswa wajib diisi';
         if (form.parent_phone && !/^[0-9+\-() ]+$/.test(form.parent_phone)) {
             errs.parent_phone = 'Format telepon tidak valid';
@@ -89,7 +88,6 @@ export default function StudentForm({ mode = 'add', data = null, onClose, onRefr
         const payload = {
             user_id: Number(form.user_id),
             name: form.name.trim(),
-            foundation_id: Number(form.foundation_id),
             student_number: form.student_number.trim(),
         };
 
@@ -191,15 +189,6 @@ export default function StudentForm({ mode = 'add', data = null, onClose, onRefr
                             name="user_id"
                             type="number"
                             placeholder="ID linked user"
-                            required
-                        />
-                    </div>
-                    <div className="col-md-6">
-                        <InputField
-                            label="Foundation ID"
-                            name="foundation_id"
-                            type="number"
-                            placeholder="ID yayasan"
                             required
                         />
                     </div>

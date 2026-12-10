@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{BookCopyResponse, CreateBookCopyRequest, UpdateBookCopyRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::BookCopyRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -23,6 +24,7 @@ impl BookCopyService {
 
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateBookCopyRequest,
     ) -> Result<BookCopyResponse, AppError> {
         request
@@ -31,7 +33,7 @@ impl BookCopyService {
 
         if let Some(_) = self
             .repository
-            .find_by_inventory_number(&request.inventory_number, request.foundation_id)
+            .find_by_inventory_number(&request.inventory_number, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -47,7 +49,7 @@ impl BookCopyService {
 
         let active_model = book_copies::ActiveModel {
             book_id: Set(request.book_id),
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             inventory_number: Set(request.inventory_number),
             barcode: Set(request.barcode),
             rack_code: Set(request.rack_code),
@@ -100,6 +102,7 @@ impl BookCopyService {
 
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateBookCopyRequest,
     ) -> Result<BookCopyResponse, AppError> {
@@ -113,7 +116,8 @@ impl BookCopyService {
             .await?
             .ok_or_else(|| AppError::not_found("BookCopy not found".to_string()))?;
 
-        let foundation_id = request.foundation_id.unwrap_or(existing.foundation_id);
+        // foundation_id record tidak berubah lewat update.
+        let foundation_id = existing.foundation_id;
 
         if let Some(ref inv) = request.inventory_number {
             if inv != &existing.inventory_number {
@@ -137,9 +141,6 @@ impl BookCopyService {
 
         if let Some(bid) = request.book_id {
             active_model.book_id = Set(bid);
-        }
-        if let Some(fid) = request.foundation_id {
-            active_model.foundation_id = Set(fid);
         }
         if let Some(inv) = request.inventory_number {
             active_model.inventory_number = Set(inv);

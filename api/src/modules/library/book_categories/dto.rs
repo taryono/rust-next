@@ -36,7 +36,11 @@ pub struct BookCategoryListResponse {
 
 #[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateBookCategoryRequest {
-    pub foundation_id: i64,
+    #[serde(default)]
+
+    /// Diabaikan: foundation_id diambil dari JWT.
+
+    pub foundation_id: Option<i64>,
     pub school_id: i64,
 
     #[validate(length(min = 1, max = 100))]

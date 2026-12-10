@@ -189,6 +189,9 @@ export const api = {
     login: (data) => axiosInstance.post('/api/auth/login', data),
     register: (data) => axiosInstance.post('/api/auth/register', data),
     refresh: (refreshToken) => axiosInstance.post('/api/auth/refresh', { refresh_token: refreshToken }),
+    // Login-as lintas yayasan (system_owner / user yayasan 1):
+    // { foundation_id: null = yayasan asal, 0 = semua, >0 = tujuan, role_id }
+    loginAs: (data) => axiosInstance.post('/api/auth/login-as', data),
     getMenu: () => axiosInstance.get('/api/menus'),
     // Kelola Menu (admin): CRUD menu + pembatasan role/permission tampil.
     getMenus: (params = '') => axiosInstance.get(`/api/menus${params}`),

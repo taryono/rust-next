@@ -3,6 +3,7 @@
 // api/src/modules/academic/academic_years/handler.rs
 // ============================================================================
 use super::dto::{AcademicYearResponse, CreateAcademicYearRequest, UpdateAcademicYearRequest};
+use crate::context::service_context::ServiceContext;
 use crate::app_state::AppState;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -21,11 +22,12 @@ use actix_web::{web, HttpResponse};
 )]
 pub async fn create(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     request: web::Json<CreateAcademicYearRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .academic_year_service
-        .create(request.into_inner())
+        .create(&ctx, request.into_inner())
         .await?;
     Ok(HttpResponse::Created().json(result))
 }
@@ -73,8 +75,7 @@ pub async fn get_by_id(
 pub async fn get_all(
     app_state: web::Data<AppState>,
     query: web::Query<PaginationParams>,
-    // Optional: foundation_id dari auth/context
-    // foundation_id: web::ReqData<i64>,
+    ctx: ServiceContext,
 ) -> Result<HttpResponse, AppError> {
     let params = query.into_inner();
 
@@ -84,7 +85,7 @@ pub async fn get_all(
     // Untuk admin (semua foundation)
     let result = app_state
         .academic_year_service
-        .get_all(params, None)
+        .get_all(params, if ctx.foundation_id == 0 { None } else { Some(ctx.foundation_id) })
         .await?;
 
     Ok(HttpResponse::Ok().json(result))
@@ -136,12 +137,13 @@ pub async fn get_active(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<UpdateAcademicYearRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .academic_year_service
-        .update(id.into_inner(), request.into_inner())
+        .update(&ctx, id.into_inner(), request.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }

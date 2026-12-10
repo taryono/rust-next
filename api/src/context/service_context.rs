@@ -7,9 +7,17 @@ use futures::future::{ready, Ready};
 #[derive(Clone)]
 pub struct ServiceContext {
     pub user_id: i64,
+    /// Yayasan efektif dari JWT (0 = semua yayasan, khusus
+    /// system_owner/yayasan 1 yang sedang login-as semua yayasan).
+    /// Inilah satu-satunya sumber foundation_id untuk CRUD;
+    /// nilai dari body request tidak dipakai.
     pub foundation_id: i64,
     pub roles: Vec<String>,
     pub permissions: Vec<String>,
+    pub can_cross_foundation: bool,
+    pub home_foundation_id: i64,
+    pub as_foundation_id: Option<i64>,
+    pub as_role: Option<String>,
 }
 
 impl From<Claims> for ServiceContext {
@@ -19,6 +27,14 @@ impl From<Claims> for ServiceContext {
             foundation_id: claims.foundation_id,
             roles: claims.roles.clone(),
             permissions: claims.permissions.clone(),
+            can_cross_foundation: claims.can_cross_foundation,
+            home_foundation_id: if claims.home_foundation_id != 0 {
+                claims.home_foundation_id
+            } else {
+                claims.foundation_id
+            },
+            as_foundation_id: claims.as_foundation_id,
+            as_role: claims.as_role.clone(),
         }
     }
 }
@@ -54,5 +70,10 @@ impl ServiceContext {
 
     pub fn is_admin(&self) -> bool {
         self.has_role("admin") || self.has_role("super_admin")
+    }
+
+    /// Sedang menampilkan data semua yayasan (login-as foundation_id 0).
+    pub fn is_all_foundations(&self) -> bool {
+        self.foundation_id == 0
     }
 }

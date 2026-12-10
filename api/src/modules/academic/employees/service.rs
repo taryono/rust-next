@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{CreateEmployeeRequest, EmployeeResponse, UpdateEmployeeRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::EmployeeRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -23,6 +24,7 @@ impl EmployeeService {
     /// Create new employee with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateEmployeeRequest,
     ) -> Result<EmployeeResponse, AppError> {
         // Validate request
@@ -33,7 +35,7 @@ impl EmployeeService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -44,7 +46,7 @@ impl EmployeeService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = employees::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             unit_id: Set(request.unit_id),
             nik: Set(request.nik),
@@ -105,6 +107,7 @@ impl EmployeeService {
     /// Update employee
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateEmployeeRequest,
     ) -> Result<EmployeeResponse, AppError> {

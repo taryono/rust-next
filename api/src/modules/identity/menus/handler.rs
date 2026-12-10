@@ -161,7 +161,12 @@ pub async fn get_my_menus(
         .menu_service
         .get_menus_for_user(
             ctx.user_id,
-            ctx.foundation_id,
+            // Mode semua yayasan: sidebar memakai menu yayasan asal.
+            if ctx.foundation_id == 0 {
+                ctx.home_foundation_id
+            } else {
+                ctx.foundation_id
+            },
             &ctx.permissions,
             query.context.as_deref(),
         )

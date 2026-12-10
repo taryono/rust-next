@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::permissions::{self, Entity as Permission};
@@ -111,7 +112,7 @@ impl PermissionRepository {
         foundation_id: i64,
     ) -> Result<Option<permissions::Model>, AppError> {
         Permission::find()
-            .filter(permissions::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(permissions::Column::FoundationId.eq(foundation_id)))
             .filter(permissions::Column::Name.contains(name))
             .one(self.conn())
             .await

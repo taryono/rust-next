@@ -36,7 +36,9 @@ pub struct GuardianListResponse {
 #[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateGuardianRequest {
     pub user_id: i64,
-    pub foundation_id: i64,
+    #[serde(default)]
+    /// Diabaikan: foundation_id diambil dari JWT.
+    pub foundation_id: Option<i64>,
     #[validate(length(min = 3, max = 100))]
     pub name: String,
     #[validate(length(min = 3, max = 100))]

@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::registrations::{self, Entity as Registration};
@@ -53,7 +54,7 @@ impl RegistrationRepository {
         let mut query = Registration::find();
 
         // Filter by foundation_id if provided
-        query = query.filter(registrations::Column::FoundationId.eq(foundation_id));
+        query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(registrations::Column::FoundationId.eq(foundation_id)));
 
         // Apply search filter if provided
         if let Some(ref search) = params.search {
@@ -110,7 +111,7 @@ impl RegistrationRepository {
         foundation_id: i64,
     ) -> Result<Option<registrations::Model>, AppError> {
         Registration::find()
-            .filter(registrations::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(registrations::Column::FoundationId.eq(foundation_id)))
             .filter(registrations::Column::Name.eq(name))
             .one(self.conn())
             .await

@@ -65,7 +65,7 @@ impl UserService {
         // Check duplicate name in foundation
         if let Some(user_by_name) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             let same_email = user_by_name.email == request.email;

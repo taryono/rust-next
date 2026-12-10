@@ -3,6 +3,7 @@
 // api/src/modules/academic/academic_years/repository.rs
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::academic_years::{self, Entity as AcademicYear};
@@ -117,7 +118,7 @@ impl AcademicYearRepository {
         foundation_id: i64,
     ) -> Result<Option<academic_years::Model>, AppError> {
         AcademicYear::find()
-            .filter(academic_years::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(academic_years::Column::FoundationId.eq(foundation_id)))
             .filter(academic_years::Column::IsActive.eq(1))
             .one(self.conn())
             .await
@@ -131,7 +132,7 @@ impl AcademicYearRepository {
         foundation_id: i64,
     ) -> Result<Option<academic_years::Model>, AppError> {
         AcademicYear::find()
-            .filter(academic_years::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(academic_years::Column::FoundationId.eq(foundation_id)))
             .filter(academic_years::Column::Name.eq(name))
             .one(self.conn())
             .await
@@ -147,7 +148,7 @@ impl AcademicYearRepository {
         exclude_id: Option<i64>,
     ) -> Result<bool, AppError> {
         let mut query = AcademicYear::find()
-            .filter(academic_years::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(academic_years::Column::FoundationId.eq(foundation_id)))
             .filter(academic_years::Column::StartDate.lte(end_date))
             .filter(academic_years::Column::EndDate.gte(start_date));
 
@@ -193,7 +194,7 @@ impl AcademicYearRepository {
         use sea_orm::sea_query::Expr;
 
         AcademicYear::update_many()
-            .filter(academic_years::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(academic_years::Column::FoundationId.eq(foundation_id)))
             .col_expr(academic_years::Column::IsActive, Expr::value(0))
             .exec(self.conn())
             .await

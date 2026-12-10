@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{CreateSemesterRequest, SemesterResponse, UpdateSemesterRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::SemesterRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -23,6 +24,7 @@ impl SemesterService {
     /// Create new semester with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateSemesterRequest,
     ) -> Result<SemesterResponse, AppError> {
         // Validate request
@@ -33,7 +35,7 @@ impl SemesterService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -44,7 +46,7 @@ impl SemesterService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = semesters::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -96,6 +98,7 @@ impl SemesterService {
     /// Update semester
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateSemesterRequest,
     ) -> Result<SemesterResponse, AppError> {

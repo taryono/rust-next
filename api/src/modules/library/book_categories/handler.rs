@@ -2,6 +2,7 @@
 // src/modules/book_categories/handler.rs - HTTP Handlers
 // ============================================================================
 use super::dto::{BookCategoryResponse, CreateBookCategoryRequest, UpdateBookCategoryRequest};
+use crate::context::service_context::ServiceContext;
 use crate::app_state::AppState;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -21,11 +22,12 @@ use actix_web::{web, HttpResponse};
 )]
 pub async fn create(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     request: web::Json<CreateBookCategoryRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .book_category_service
-        .create(request.into_inner())
+        .create(&ctx, request.into_inner())
         .await?;
     Ok(HttpResponse::Created().json(result))
 }
@@ -73,12 +75,11 @@ pub async fn get_by_id(
 pub async fn get_all(
     app_state: web::Data<AppState>,
     query: web::Query<PaginationParams>,
-    // Optional: foundation_id dari auth/context
-    // foundation_id: web::ReqData<i64>,
+    ctx: ServiceContext,
 ) -> Result<HttpResponse, AppError> {
     let params = query.into_inner();
     // Untuk admin (semua foundation)
-    let result = app_state.book_category_service.get_all(params, None).await?;
+    let result = app_state.book_category_service.get_all(params, if ctx.foundation_id == 0 { None } else { Some(ctx.foundation_id) }).await?;
 
     Ok(HttpResponse::Ok().json(result))
 }
@@ -100,12 +101,13 @@ pub async fn get_all(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<UpdateBookCategoryRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .book_category_service
-        .update(id.into_inner(), request.into_inner())
+        .update(&ctx, id.into_inner(), request.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }

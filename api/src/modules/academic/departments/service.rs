@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{CreateDepartmentRequest, DepartmentResponse, UpdateDepartmentRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::DepartmentRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -23,6 +24,7 @@ impl DepartmentService {
     /// Create new department with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateDepartmentRequest,
     ) -> Result<DepartmentResponse, AppError> {
         // Validate request
@@ -33,7 +35,7 @@ impl DepartmentService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -44,7 +46,7 @@ impl DepartmentService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = departments::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -96,6 +98,7 @@ impl DepartmentService {
     /// Update department
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateDepartmentRequest,
     ) -> Result<DepartmentResponse, AppError> {

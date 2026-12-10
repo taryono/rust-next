@@ -40,7 +40,9 @@ pub struct StudentListResponse {
 #[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateStudentRequest {
     pub user_id: i64,
-    pub foundation_id: i64,
+    #[serde(default)]
+    /// Diabaikan: foundation_id diambil dari JWT.
+    pub foundation_id: Option<i64>,
     pub unit_id: Option<i64>,
     pub class_id: Option<i64>,
 

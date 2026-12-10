@@ -7,6 +7,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         web::scope("/api/auth")
             .route("/register", web::post().to(handler::register))
             .route("/login", web::post().to(handler::login))
-            .route("/refresh", web::post().to(handler::refresh)),
+            .route("/refresh", web::post().to(handler::refresh))
+            .route("/login-as", web::post().to(handler::login_as)),
     );
 }

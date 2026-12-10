@@ -14,6 +14,21 @@ pub struct Claims {
     pub token_type: String,
     pub roles: Vec<String>,
     pub permissions: Vec<String>,
+    /// Boleh lintas yayasan (role system_owner atau yayasan asal = 1).
+    #[serde(default)]
+    pub can_cross_foundation: bool,
+    /// Yayasan asal user; foundation_id di atas adalah yayasan efektif
+    /// (0 = semua yayasan, hanya untuk yang boleh lintas yayasan).
+    #[serde(default)]
+    pub home_foundation_id: i64,
+    /// Yayasan tujuan saat login-as; None = sedang di yayasan asal.
+    #[serde(default)]
+    pub as_foundation_id: Option<i64>,
+    /// Role yang sedang dipakai saat login-as (membatasi akses).
+    #[serde(default)]
+    pub as_role_id: Option<i64>,
+    #[serde(default)]
+    pub as_role: Option<String>,
 }
 
 impl Claims {
@@ -48,7 +63,23 @@ impl Claims {
             token_type,
             roles,
             permissions,
+            can_cross_foundation: false,
+            home_foundation_id: foundation_id,
+            as_foundation_id: None,
+            as_role_id: None,
+            as_role: None,
         }
+    }
+
+    /// Salin klaim sesi (lintas yayasan / login-as) dari klaim lain,
+    /// dipakai saat refresh agar sesi login-as tidak hilang.
+    pub fn with_session_from(mut self, other: &Claims) -> Self {
+        self.can_cross_foundation = other.can_cross_foundation;
+        self.home_foundation_id = other.home_foundation_id;
+        self.as_foundation_id = other.as_foundation_id;
+        self.as_role_id = other.as_role_id;
+        self.as_role = other.as_role.clone();
+        self
     }
 }
 

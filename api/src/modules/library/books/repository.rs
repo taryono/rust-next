@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::filters::global_search::GlobalSearch;
 use crate::utils::pagination::PaginationParams;
@@ -168,7 +169,7 @@ impl BookRepository {
         foundation_id: i64,
     ) -> Result<Option<books::Model>, AppError> {
         Book::find()
-            .filter(books::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(books::Column::FoundationId.eq(foundation_id)))
             .filter(books::Column::Title.eq(title))
             .one(self.conn())
             .await

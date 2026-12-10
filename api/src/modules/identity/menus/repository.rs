@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::menu_permissions::{self, Entity as MenuPermission};
@@ -67,7 +68,7 @@ impl MenuRepository {
         let mut query = Menu::find();
 
         // Filter by foundation_id if provided
-        query = query.filter(menus::Column::FoundationId.eq(foundation_id));
+        query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(menus::Column::FoundationId.eq(foundation_id)));
 
         // Apply search filter if provided
         if let Some(ref search) = params.search {
@@ -123,7 +124,7 @@ impl MenuRepository {
         foundation_id: i64,
     ) -> Result<Option<menus::Model>, AppError> {
         Menu::find()
-            .filter(menus::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(menus::Column::FoundationId.eq(foundation_id)))
             .filter(menus::Column::Label.eq(label))
             .one(self.conn())
             .await

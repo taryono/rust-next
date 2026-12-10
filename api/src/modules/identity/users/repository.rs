@@ -2,6 +2,7 @@
 // api/src/modules/users/repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::modules::identity::users::dto::UserResponse;
 use crate::utils::pagination::PaginationParams;
@@ -69,7 +70,7 @@ impl UserRepository {
         let mut query = User::find();
 
         // Filter by foundation_id if provided
-        query = query.filter(users::Column::FoundationId.eq(foundation_id));
+        query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)));
 
         // Apply search filter if provided
         if let Some(ref search) = params.search {
@@ -128,7 +129,7 @@ impl UserRepository {
     /// Find active user for a foundation
     pub async fn find_active(&self, foundation_id: i64) -> Result<Option<users::Model>, AppError> {
         User::find()
-            .filter(users::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)))
             .filter(users::Column::IsActive.eq(1))
             .one(self.conn())
             .await
@@ -142,7 +143,7 @@ impl UserRepository {
         foundation_id: i64,
     ) -> Result<Option<users::Model>, AppError> {
         User::find()
-            .filter(users::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)))
             .filter(users::Column::Name.eq(name))
             .one(self.conn())
             .await

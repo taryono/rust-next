@@ -2,6 +2,7 @@
 // src/modules/library/publishers/handler.rs - HTTP Handlers
 // ============================================================================
 use super::dto::{CreatePublisherRequest, PublisherResponse, UpdatePublisherRequest};
+use crate::context::service_context::ServiceContext;
 use crate::app_state::AppState;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -67,9 +68,10 @@ pub async fn get_by_id(
 pub async fn get_all(
     app_state: web::Data<AppState>,
     query: web::Query<PaginationParams>,
+    ctx: ServiceContext,
 ) -> Result<HttpResponse, AppError> {
     let params = query.into_inner();
-    let result = app_state.publisher_service.get_all(params, None).await?;
+    let result = app_state.publisher_service.get_all(params, if ctx.foundation_id == 0 { None } else { Some(ctx.foundation_id) }).await?;
     Ok(HttpResponse::Ok().json(result))
 }
 

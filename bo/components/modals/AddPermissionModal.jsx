@@ -47,17 +47,10 @@ export default function AddPermissionModal({ data, onClose, onSuccess }) {
   const onSubmit = async (formData) => {
     setLoading(true);
     try {
-      // Multi-tenant: setiap CRUD wajib mengirim foundation_id.
-      // Create memakai yayasan user yang login; update memakai
-      // yayasan pemilik permission tersebut.
-      const foundationId = data?.foundation_id ?? user?.foundation_id ?? 1;
+      // foundation_id diambil backend dari JWT, tidak dikirim frontend.
       const response = isEdit
-        ? await api.updatePermission(data.id, {
-            foundation_id: foundationId,
-            name: formData.name,
-          })
+        ? await api.updatePermission(data.id, { name: formData.name })
         : await api.createPermission({
-            foundation_id: foundationId,
             code: formData.code,
             name: formData.name,
           });

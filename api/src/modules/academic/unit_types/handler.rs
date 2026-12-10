@@ -21,11 +21,12 @@ use actix_web::{web, HttpResponse};
 )]
 pub async fn create(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     request: web::Json<CreateUnitTypeRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .unit_type_service
-        .create(request.into_inner())
+        .create(&ctx, request.into_inner())
         .await?;
     Ok(HttpResponse::Created().json(result))
 }
@@ -106,12 +107,13 @@ pub async fn get_all(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<UpdateUnitTypeRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .unit_type_service
-        .update(id.into_inner(), request.into_inner())
+        .update(&ctx, id.into_inner(), request.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }

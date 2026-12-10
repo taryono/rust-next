@@ -37,7 +37,6 @@ export function usePagination(fetchFunction, initialParams = {}) {
       if (filters.search) params.append('search', filters.search);
       if (filters.sortBy) params.append('sort_by', filters.sortBy);
       if (filters.sortOrder) params.append('sort_order', filters.sortOrder);
-      if(user) params.append('foundation_id', user.foundation_id);
       // Add custom filters
       Object.entries(filters).forEach(([key, value]) => {
         if (value && !['search', 'sortBy', 'sortOrder'].includes(key)) {

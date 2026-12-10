@@ -50,11 +50,7 @@ export default function AddUnitTypeModal({ data, onClose, onSuccess }) {
 
   const preparePayload = (formData) => {
     const payload = { ...formData };
-
-    // Multi-tenant: setiap CRUD wajib mengirim foundation_id.
-    // Create memakai yayasan user yang login; update memakai
-    // yayasan pemilik data tersebut.
-    payload.foundation_id = data?.foundation_id ?? user?.foundation_id ?? 1;
+    // foundation_id diambil backend dari JWT, tidak dikirim frontend.
 
     // Field opsional → null jika kosong
     ['code', 'description'].forEach((key) => {

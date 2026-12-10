@@ -8,9 +8,9 @@ pub struct CreateUserRequest {
     pub name: String,
     pub email: String,
     pub password: String,
-    // 🔥 INI BIAR STRING "1" TETAP DITERIMA
-    #[serde(deserialize_with = "string_to_i64")]
-    pub foundation_id: i64,
+    #[serde(default)]
+    /// Diabaikan: foundation_id diambil dari JWT.
+    pub foundation_id: Option<i64>,
     #[serde(default = "default_is_active")]
     pub is_active: i8,
     #[serde(skip_serializing_if = "Option::is_none")]

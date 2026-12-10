@@ -42,18 +42,14 @@ export default function AddRoleModal({ data, onClose, onSuccess }) {
 
         setLoading(true);
         try {
-            // Multi-tenant: create wajib mengirim foundation_id
-            // (yayasan user yang login).
+            // foundation_id diambil backend dari JWT.
             const payload = {
                 name: form.name,
                 description: form.description || null,
             };
             const res = data
                 ? await api.updateRole(data.id, payload)
-                : await api.createRole({
-                      foundation_id: user?.foundation_id ?? 1,
-                      ...payload,
-                  });
+                : await api.createRole(payload);
             onSuccess?.(res);
             onClose();
         } catch (err) {

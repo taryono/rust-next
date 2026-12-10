@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::applicants::{self, Entity as Applicant};
@@ -53,7 +54,7 @@ impl ApplicantRepository {
         let mut query = Applicant::find();
 
         // Filter by foundation_id if provided
-        query = query.filter(applicants::Column::FoundationId.eq(foundation_id));
+        query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(applicants::Column::FoundationId.eq(foundation_id)));
 
         // Apply search filter if provided
         if let Some(ref search) = params.search {
@@ -109,7 +110,7 @@ impl ApplicantRepository {
         foundation_id: i64,
     ) -> Result<Option<applicants::Model>, AppError> {
         Applicant::find()
-            .filter(applicants::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(applicants::Column::FoundationId.eq(foundation_id)))
             .filter(applicants::Column::Name.eq(name))
             .one(self.conn())
             .await

@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::units::{self, Entity as Unit};
@@ -108,7 +109,7 @@ impl UnitRepository {
         foundation_id: i64,
     ) -> Result<Option<units::Model>, AppError> {
         Unit::find()
-            .filter(units::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(units::Column::FoundationId.eq(foundation_id)))
             .filter(units::Column::Name.eq(name))
             .one(self.conn())
             .await
@@ -144,7 +145,7 @@ impl UnitRepository {
             .column(units::Column::Id)
             .column(units::Column::Name)
             .filter(units::Column::DeletedAt.is_null())
-            .filter(units::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(units::Column::FoundationId.eq(foundation_id)))
             .order_by_asc(units::Column::Name)
             .all(self.conn())
             .await

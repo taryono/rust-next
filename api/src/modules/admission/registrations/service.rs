@@ -2,6 +2,7 @@
 // api/src/modules/admission/registrations/service.rs
 // ============================================================================
 use super::dto::{CreateRegistrationRequest, RegistrationResponse, UpdateRegistrationRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::RegistrationRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -23,6 +24,7 @@ impl RegistrationService {
     /// Create new registration with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateRegistrationRequest,
     ) -> Result<RegistrationResponse, AppError> {
         request
@@ -31,7 +33,7 @@ impl RegistrationService {
 
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -40,7 +42,7 @@ impl RegistrationService {
         }
 
         let active_model = registrations::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             code: Set(request.code),
             name: Set(request.name),
             address: Set(request.address),
@@ -94,6 +96,7 @@ impl RegistrationService {
     /// Update registration
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateRegistrationRequest,
     ) -> Result<RegistrationResponse, AppError> {

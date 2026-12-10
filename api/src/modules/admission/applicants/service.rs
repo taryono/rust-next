@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{ApplicantResponse, CreateApplicantRequest, UpdateApplicantRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::ApplicantRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -23,6 +24,7 @@ impl ApplicantService {
     /// Create new applicant with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateApplicantRequest,
     ) -> Result<ApplicantResponse, AppError> {
         // Validate request
@@ -33,7 +35,7 @@ impl ApplicantService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -44,7 +46,7 @@ impl ApplicantService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = applicants::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             birth_place: Set(request.birth_place),
             birth_date: Set(request.birth_date),
@@ -105,6 +107,7 @@ impl ApplicantService {
     /// Update applicant
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateApplicantRequest,
     ) -> Result<ApplicantResponse, AppError> {

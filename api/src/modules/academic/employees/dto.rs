@@ -37,7 +37,9 @@ pub struct CreateEmployeeRequest {
     #[validate(length(min = 3, max = 100))]
     pub name: String,
     pub user_id: i64,
-    pub foundation_id: i64,
+    #[serde(default)]
+    /// Diabaikan: foundation_id diambil dari JWT.
+    pub foundation_id: Option<i64>,
     pub unit_id: Option<i64>,
     pub employee_number: String,
     pub nik: Option<String>,

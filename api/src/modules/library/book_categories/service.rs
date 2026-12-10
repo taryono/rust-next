@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{BookCategoryResponse, CreateBookCategoryRequest, UpdateBookCategoryRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::BookCategoryRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -22,6 +23,7 @@ impl BookCategoryService {
 
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateBookCategoryRequest,
     ) -> Result<BookCategoryResponse, AppError> {
         request
@@ -30,7 +32,7 @@ impl BookCategoryService {
 
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -39,7 +41,7 @@ impl BookCategoryService {
         }
 
         let active_model = book_categories::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             school_id: Set(request.school_id),
             name: Set(request.name),
             code: Set(request.code),
@@ -89,6 +91,7 @@ impl BookCategoryService {
 
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateBookCategoryRequest,
     ) -> Result<BookCategoryResponse, AppError> {
@@ -102,7 +105,8 @@ impl BookCategoryService {
             .await?
             .ok_or_else(|| AppError::not_found("Book category not found".to_string()))?;
 
-        let foundation_id = request.foundation_id.unwrap_or(existing.foundation_id);
+        // foundation_id record tidak berubah lewat update.
+        let foundation_id = existing.foundation_id;
 
         if let Some(ref name) = request.name {
             if name != &existing.name {
@@ -124,9 +128,6 @@ impl BookCategoryService {
             ..Default::default()
         };
 
-        if let Some(fid) = request.foundation_id {
-            active_model.foundation_id = Set(fid);
-        }
         if let Some(sid) = request.school_id {
             active_model.school_id = Set(sid);
         }

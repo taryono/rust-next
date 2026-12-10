@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::settings::{self, Entity as Setting};
@@ -139,7 +140,7 @@ impl SettingRepository {
         foundation_id: i64,
     ) -> Result<Option<settings::Model>, AppError> {
         Setting::find()
-            .filter(settings::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(settings::Column::FoundationId.eq(foundation_id)))
             .filter(settings::Column::Name.eq(name))
             .one(self.conn())
             .await

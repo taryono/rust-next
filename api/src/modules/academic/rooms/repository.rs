@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::rooms::{self, Entity as Room};
@@ -108,7 +109,7 @@ impl RoomRepository {
         foundation_id: i64,
     ) -> Result<Option<rooms::Model>, AppError> {
         Room::find()
-            .filter(rooms::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(rooms::Column::FoundationId.eq(foundation_id)))
             .filter(rooms::Column::Name.eq(name))
             .one(self.conn())
             .await

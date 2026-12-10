@@ -130,11 +130,7 @@ export default function AddTeacherModal({ data, onClose, onSuccess }) {
 
   const preparePayload = (formData) => {
     const payload = { ...formData };
-
-    // Multi-tenant: setiap CRUD wajib mengirim foundation_id.
-    // Create memakai yayasan user yang login; update memakai
-    // yayasan pemilik data tersebut.
-    payload.foundation_id = data?.foundation_id ?? user?.foundation_id ?? 1;
+    // foundation_id diambil backend dari JWT, tidak dikirim frontend.
 
     // Convert empty strings to null for optional fields
     const optionalFields = ['code', 'teacher_type', 'unit_id', 'address', 'description', 'city', 'province', 'phone', 'email'];

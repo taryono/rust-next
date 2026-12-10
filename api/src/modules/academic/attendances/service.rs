@@ -24,6 +24,7 @@ impl AttendanceService {
     /// Create new attendance with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: &CreateAttendanceRequest,
     ) -> Result<AttendanceResponse, AppError> {
         // Validate request
@@ -40,7 +41,7 @@ impl AttendanceService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = attendances::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             student_id: Set(request.student_id),
             class_subject_id: Set(request.class_subject_id),
             date: Set(request.date),
@@ -96,6 +97,7 @@ impl AttendanceService {
     /// Update attendance
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: &CreateAttendanceRequest,
     ) -> Result<AttendanceResponse, AppError> {
@@ -141,7 +143,7 @@ impl AttendanceService {
         active_model.date = Set(request.date);
         active_model.notes = Set(request.notes.clone());
         active_model.class_subject_id = Set(request.class_subject_id);
-        active_model.foundation_id = Set(request.foundation_id);
+        active_model.foundation_id = Set(ctx.foundation_id);
 
         // Delegate to repository
         let updated = self.repository.update(id, active_model).await?;

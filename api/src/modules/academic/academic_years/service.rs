@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{AcademicYearResponse, CreateAcademicYearRequest, UpdateAcademicYearRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::AcademicYearRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -24,6 +25,7 @@ impl AcademicYearService {
     /// Create new academic year with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateAcademicYearRequest,
     ) -> Result<AcademicYearResponse, AppError> {
         // Validate request
@@ -54,7 +56,7 @@ impl AcademicYearService {
             .check_date_overlap(
                 &request.start_date,
                 &request.end_date,
-                request.foundation_id,
+                ctx.foundation_id,
                 None,
             )
             .await?;
@@ -68,7 +70,7 @@ impl AcademicYearService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -80,13 +82,13 @@ impl AcademicYearService {
         let is_active = request.is_active.unwrap_or(0);
         if is_active == 1 {
             self.repository
-                .deactivate_all(request.foundation_id)
+                .deactivate_all(ctx.foundation_id)
                 .await?;
         }
 
         // Build entity with parsed dates
         let active_model = academic_years::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             start_date: Set(start_date), // ← NaiveDate, bukan String
             end_date: Set(end_date),     // ← NaiveDate, bukan String
@@ -150,6 +152,7 @@ impl AcademicYearService {
     /// Update academic year
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateAcademicYearRequest,
     ) -> Result<AcademicYearResponse, AppError> {

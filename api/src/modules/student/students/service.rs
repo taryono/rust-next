@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{CreateStudentRequest, StudentResponse, UpdateStudentRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::StudentRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -21,7 +22,7 @@ impl StudentService {
     }
 
     /// Create new student with validation
-    pub async fn create(&self, request: CreateStudentRequest) -> Result<StudentResponse, AppError> {
+    pub async fn create(&self, ctx: &ServiceContext, request: CreateStudentRequest) -> Result<StudentResponse, AppError> {
         // Validate request
         request
             .validate()
@@ -30,7 +31,7 @@ impl StudentService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -41,7 +42,7 @@ impl StudentService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = students::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -93,6 +94,7 @@ impl StudentService {
     /// Update student
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateStudentRequest,
     ) -> Result<StudentResponse, AppError> {

@@ -24,6 +24,17 @@ pub struct LoginRequest {
     pub password: String,
 }
 
+/// Login-as untuk system_owner / user yayasan 1:
+/// foundation_id kosong = kembali ke yayasan asal,
+/// 0 = semua yayasan, >0 = yayasan tujuan.
+/// role_id membatasi akses seolah login dengan role tersebut
+/// di yayasan tujuan.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct LoginAsRequest {
+    pub foundation_id: Option<i64>,
+    pub role_id: Option<i64>,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AuthResponse {
     pub access_token: String,
@@ -31,6 +42,14 @@ pub struct AuthResponse {
     pub token_type: String,
     pub expires_in: i64,
     pub user: UserResponse,
+    /// Yayasan efektif sesi ini (0 = semua yayasan).
+    pub foundation_id: i64,
+    pub foundation_name: String,
+    pub home_foundation_id: i64,
+    pub can_cross_foundation: bool,
+    pub as_foundation_id: Option<i64>,
+    pub as_role: Option<String>,
+    pub as_role_id: Option<i64>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

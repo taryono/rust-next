@@ -48,10 +48,9 @@ export default function AddClassLevelModal({ data, onClose, onSuccess }) {
   const onSubmit = async (formData) => {
     setLoading(true);
     try {
-      // Create maupun update sama-sama mewajibkan foundation_id di backend.
+      // foundation_id diambil backend dari JWT.
       const payload = {
         name: formData.name,
-        foundation_id: user?.foundation_id ?? data?.foundation_id ?? 1,
       };
 
       const response = isEdit

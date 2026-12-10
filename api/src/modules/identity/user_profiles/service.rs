@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{CreateUserProfileRequest, UpdateUserProfileRequest, UserProfileResponse};
+use crate::context::service_context::ServiceContext;
 use super::repository::UserProfileRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -23,6 +24,7 @@ impl UserProfileService {
     /// Create new user_profile with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateUserProfileRequest,
     ) -> Result<UserProfileResponse, AppError> {
         // Validate request
@@ -33,7 +35,7 @@ impl UserProfileService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_user(&request.user_id.to_string(), request.foundation_id)
+            .find_by_user(&request.user_id.to_string(), ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -44,7 +46,7 @@ impl UserProfileService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = user_profiles::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             user_id: Set(request.user_id),
             phone: Set(request.phone),
             dob: Set(request
@@ -113,6 +115,7 @@ impl UserProfileService {
     /// Update user_profile
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateUserProfileRequest,
     ) -> Result<UserProfileResponse, AppError> {

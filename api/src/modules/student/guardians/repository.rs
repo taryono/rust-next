@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::filters::global_search::GlobalSearch;
 use crate::utils::pagination::PaginationParams;
@@ -176,7 +177,7 @@ impl GuardianRepository {
         foundation_id: i64,
     ) -> Result<Option<guardians::Model>, AppError> {
         Guardian::find()
-            .filter(guardians::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(guardians::Column::FoundationId.eq(foundation_id)))
             .filter(guardians::Column::Name.eq(name))
             .one(self.conn())
             .await

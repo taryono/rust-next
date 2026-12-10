@@ -3,6 +3,7 @@
 // service.rs - Business Logic Only
 // ============================================================================
 use super::dto::{CreateUnitRequest, UnitOptionResponse, UnitResponse, UpdateUnitRequest};
+use crate::context::service_context::ServiceContext;
 use super::repository::UnitRepository;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
@@ -21,7 +22,7 @@ impl UnitService {
     }
 
     /// Create new unit with validation
-    pub async fn create(&self, request: CreateUnitRequest) -> Result<UnitResponse, AppError> {
+    pub async fn create(&self, ctx: &ServiceContext, request: CreateUnitRequest) -> Result<UnitResponse, AppError> {
         // Validate request
         request
             .validate()
@@ -30,7 +31,7 @@ impl UnitService {
         // Check duplicate name
         if let Some(_) = self
             .repository
-            .find_by_name(&request.name, request.foundation_id)
+            .find_by_name(&request.name, ctx.foundation_id)
             .await?
         {
             return Err(AppError::ConflictError(
@@ -41,7 +42,7 @@ impl UnitService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = units::ActiveModel {
-            foundation_id: Set(request.foundation_id),
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -92,6 +93,7 @@ impl UnitService {
     /// Update unit
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateUnitRequest,
     ) -> Result<UnitResponse, AppError> {

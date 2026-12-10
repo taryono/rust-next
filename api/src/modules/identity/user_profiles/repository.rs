@@ -4,6 +4,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 // use chrono::NaiveDate;
@@ -97,7 +98,7 @@ impl UserProfileRepository {
         foundation_id: i64,
     ) -> Result<Option<user_profiles::Model>, AppError> {
         UserProfile::find()
-            .filter(user_profiles::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(user_profiles::Column::FoundationId.eq(foundation_id)))
             .filter(user_profiles::Column::UserId.eq(user_id))
             .one(self.conn())
             .await

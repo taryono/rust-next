@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::positions::{self, Entity as Position};
@@ -111,7 +112,7 @@ impl PositionRepository {
         foundation_id: i64,
     ) -> Result<Option<positions::Model>, AppError> {
         Position::find()
-            .filter(positions::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(positions::Column::FoundationId.eq(foundation_id)))
             .filter(positions::Column::Name.eq(name))
             .one(self.conn())
             .await

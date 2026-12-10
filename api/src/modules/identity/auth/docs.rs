@@ -10,6 +10,7 @@ use utoipa::OpenApi;
         handler::register,
         handler::login,
         handler::refresh,
+        handler::login_as,
     ),
     components(
         schemas(

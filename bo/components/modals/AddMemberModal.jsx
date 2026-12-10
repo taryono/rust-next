@@ -251,12 +251,7 @@ const prepareFormData = (formData) => {
       formDataObj.append(key, value);
     }
   });
-  
-  // Tambahkan foundation_id
-  if (user?.foundation_id) {
-    console.log(`📝 Appending foundation_id: ${user.foundation_id}`);
-    formDataObj.append('foundation_id', user.foundation_id);
-  }
+  // foundation_id diambil backend dari JWT.
   
   // Debug: tampilkan isi FormData
   console.log('🔍 FormData entries:');

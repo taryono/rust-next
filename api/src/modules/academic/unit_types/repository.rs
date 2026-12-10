@@ -2,6 +2,7 @@
 // repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::unit_types::{self, Entity as UnitType};
@@ -51,7 +52,7 @@ impl UnitTypeRepository {
         foundation_id: i64,
     ) -> Result<(Vec<unit_types::Model>, u64), AppError> {
         let mut query = UnitType::find();
-        query = query.filter(unit_types::Column::FoundationId.eq(foundation_id));
+        query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(unit_types::Column::FoundationId.eq(foundation_id)));
 
         // Apply search filter if provided
         if let Some(ref search) = params.search {
@@ -107,7 +108,7 @@ impl UnitTypeRepository {
         foundation_id: i64,
     ) -> Result<Option<unit_types::Model>, AppError> {
         UnitType::find()
-            .filter(unit_types::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(unit_types::Column::FoundationId.eq(foundation_id)))
             .filter(unit_types::Column::Name.eq(name))
             .one(self.conn())
             .await

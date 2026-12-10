@@ -22,9 +22,10 @@ use actix_web::{web, HttpResponse};
 )]
 pub async fn create(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     request: web::Json<CreateAttendanceRequest>,
 ) -> Result<HttpResponse, AppError> {
-    let result = app_state.attendance_service.create(&request).await?;
+    let result = app_state.attendance_service.create(&ctx, &request).await?;
     Ok(HttpResponse::Created().json(result))
 }
 
@@ -97,12 +98,13 @@ pub async fn get_all(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<CreateAttendanceRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .attendance_service
-        .update(id.into_inner(), &request)
+        .update(&ctx, id.into_inner(), &request)
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }

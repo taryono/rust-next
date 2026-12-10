@@ -2,6 +2,7 @@
 // handler.rs - HTTP Handlers
 // ============================================================================
 use super::dto::{CreatePermissionRequest, PermissionResponse, UpdatePermissionRequest};
+use crate::context::service_context::ServiceContext;
 use crate::app_state::AppState;
 use crate::errors::AppError;
 use crate::utils::{
@@ -23,11 +24,12 @@ use actix_web::{web, HttpResponse};
 )]
 pub async fn create(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     request: web::Json<CreatePermissionRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .permission_service
-        .create(request.into_inner())
+        .create(&ctx, request.into_inner())
         .await?;
     Ok(HttpResponse::Created().json(result))
 }
@@ -76,12 +78,11 @@ pub async fn get_by_id(
 pub async fn get_all(
     app_state: web::Data<AppState>,
     query: web::Query<PaginationParams>,
-    // Optional: foundation_id dari auth/context
-    // foundation_id: web::ReqData<i64>,
+    ctx: ServiceContext,
 ) -> Result<HttpResponse, AppError> {
     let params = query.into_inner();
     // Untuk admin (semua foundation)
-    match app_state.permission_service.get_all(params, None).await {
+    match app_state.permission_service.get_all(params, if ctx.foundation_id == 0 { None } else { Some(ctx.foundation_id) }).await {
         Ok(roles) => Ok(HttpResponse::Ok().json(ApiResponse::success(roles))),
         Err(e) => {
             Ok(HttpResponse::InternalServerError().json(ApiResponse::<()>::error(e.to_string())))
@@ -106,12 +107,13 @@ pub async fn get_all(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<UpdatePermissionRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .permission_service
-        .update(id.into_inner(), request.into_inner())
+        .update(&ctx, id.into_inner(), request.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }

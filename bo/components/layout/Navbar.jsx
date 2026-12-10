@@ -2,6 +2,7 @@
 
 import useUIStore from '@/store/uiStore';
 import UserDropdown from './UserDropdown';
+import FoundationSwitcher from './FoundationSwitcher';
 import { useState, useEffect } from 'react';
 
 export default function Navbar() {
@@ -55,8 +56,11 @@ export default function Navbar() {
           </div>
           )}
         </div>
-        {/* Right: User */}
-        <UserDropdown />
+        {/* Right: yayasan aktif + login-as, lalu user */}
+        <div className="d-flex align-items-center">
+          <FoundationSwitcher />
+          <UserDropdown />
+        </div>
       </div>
     </header>
   );

@@ -2,6 +2,7 @@
 // api/src/modules/academic/regulations/repository.rs
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::utils::pagination::PaginationParams;
 use entity::{
@@ -157,7 +158,7 @@ impl RegulationRepository {
         regulation_id: i64,
     ) -> Result<Option<foundation_regulations::Model>, AppError> {
         FoundationRegulation::find()
-            .filter(foundation_regulations::Column::FoundationId.eq(foundation_id))
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(foundation_regulations::Column::FoundationId.eq(foundation_id)))
             .filter(foundation_regulations::Column::RegulationId.eq(regulation_id))
             .filter(foundation_regulations::Column::DeletedAt.is_null())
             .one(self.conn())
