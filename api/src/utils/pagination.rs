@@ -58,11 +58,14 @@ impl PaginationParams {
     }
 
     pub fn per_page(&self) -> u64 {
-        self.per_page.unwrap_or(10).min(100)
+        self.per_page.unwrap_or(10).clamp(1, 100)
     }
 
+    /// Jumlah baris yang dilewati sebelum halaman ini dimulai.
+    /// Dipakai bersama QuerySelect::limit()/.offset() untuk pagination
+    /// manual, contohnya di modules/identity/users/repository.rs (find_all).
     pub fn offset(&self) -> u64 {
-        (self.page() - 1) * self.per_page()
+        self.page().saturating_sub(1) * self.per_page()
     }
 }
 

@@ -12,7 +12,7 @@ use entity::{
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, IntoActiveModel,
-    PaginatorTrait, QueryFilter, QueryOrder, Set,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
 #[derive(Clone)]
@@ -101,19 +101,28 @@ impl UserRepository {
             query = query.order_by_desc(users::Column::CreatedAt);
         }
 
-        // Paginate
-        let paginator = query.paginate(self.conn(), params.per_page() as u64);
-
-        let total = paginator
-            .num_items()
+        // Pagination manual dengan limit + offset:
+        // - total dihitung dari query yang sama (tanpa limit/offset)
+        // - data halaman ini diambil dengan LIMIT per_page OFFSET offset(),
+        //   offset() = (page - 1) * per_page dari PaginationParams.
+        // Hasilnya setara PaginatorTrait::fetch_page, tapi query count dan
+        // query data terpisah eksplisit sehingga mudah dikembangkan
+        // (mis. count tanpa ORDER BY, atau join yang tidak cocok untuk
+        // paginator bawaan SeaORM).
+        let total = query
+            .clone()
+            .count(self.conn())
             .await
             .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
-        let items = paginator
-            .fetch_page((params.page() - 1) as u64)
+        let items = query
+            .limit(params.per_page())
+            .offset(params.offset())
+            .all(self.conn())
             .await
             .map_err(|e| AppError::DatabaseError(e.to_string()))?;
-        Ok((items, total.try_into().unwrap_or(0)))
+
+        Ok((items, total))
     }
 
     /// Find active user for a foundation

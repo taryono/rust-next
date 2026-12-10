@@ -221,10 +221,10 @@ export const api = {
 
     // Departments 
     getDepartments: (params = '') => axiosInstance.get(`/api/departments${params}`),
-    getDepartmentById: (id) => axiosInstance.get(`/api/department/${id}`),
-    createDepartment: (data) => axiosInstance.post('/api/department', data),
-    updateDepartment: (id, data) => axiosInstance.put(`/api/department/${id}`, data),
-    deleteDepartment: (id) => axiosInstance.delete(`/api/department/${id}`),
+    getDepartmentById: (id) => axiosInstance.get(`/api/departments/${id}`),
+    createDepartment: (data) => axiosInstance.post('/api/departments', data),
+    updateDepartment: (id, data) => axiosInstance.put(`/api/departments/${id}`, data),
+    deleteDepartment: (id) => axiosInstance.delete(`/api/departments/${id}`),
 
     // Units
     getUnits: (params = '') => axiosInstance.get(`/api/units${params}`),
@@ -236,24 +236,24 @@ export const api = {
 
     // UnitTypes 
     getUnitTypes: () => axiosInstance.get('/api/unit-types'),
-    getUnitTypeById: (id) => axiosInstance.get(`/api/unit-type/${id}`),
-    createUnitType: (data) => axiosInstance.post('/api/unit-type', data),
-    updateUnitType: (id, data) => axiosInstance.put(`/api/unit-type/${id}`, data),
-    deleteUnitType: (id) => axiosInstance.delete(`/api/unit-type/${id}`),
+    getUnitTypeById: (id) => axiosInstance.get(`/api/unit-types/${id}`),
+    createUnitType: (data) => axiosInstance.post('/api/unit-types', data),
+    updateUnitType: (id, data) => axiosInstance.put(`/api/unit-types/${id}`, data),
+    deleteUnitType: (id) => axiosInstance.delete(`/api/unit-types/${id}`),
 
      // Employees 
     getEmployees: (params = '') => axiosInstance.get(`/api/employees${params}`),
-    getEmployeeById: (id) => axiosInstance.get(`/api/employee/${id}`),
-    createEmployee: (data) => axiosInstance.post('/api/employee', data),
-    updateEmployee: (id, data) => axiosInstance.put(`/api/employee/${id}`, data),
-    deleteEmployee: (id) => axiosInstance.delete(`/api/employee/${id}`),
+    getEmployeeById: (id) => axiosInstance.get(`/api/employees/${id}`),
+    createEmployee: (data) => axiosInstance.post('/api/employees', data),
+    updateEmployee: (id, data) => axiosInstance.put(`/api/employees/${id}`, data),
+    deleteEmployee: (id) => axiosInstance.delete(`/api/employees/${id}`),
 
      // Teachers 
     getTeachers: () => axiosInstance.get('/api/teachers'),
-    getTeacherById: (id) => axiosInstance.get(`/api/teacher/${id}`),
-    createTeacher: (data) => axiosInstance.post('/api/teacher', data),
-    updateTeacher: (id, data) => axiosInstance.put(`/api/teacher/${id}`, data),
-    deleteTeacher: (id) => axiosInstance.delete(`/api/teacher/${id}`),
+    getTeacherById: (id) => axiosInstance.get(`/api/teachers/${id}`),
+    createTeacher: (data) => axiosInstance.post('/api/teachers', data),
+    updateTeacher: (id, data) => axiosInstance.put(`/api/teachers/${id}`, data),
+    deleteTeacher: (id) => axiosInstance.delete(`/api/teachers/${id}`),
 
      // TeacherAvailibilities
     getTeacherAvailibilities: () => axiosInstance.get('/api/teacher-availibilities'),
@@ -264,58 +264,58 @@ export const api = {
 
      // Students 
     getStudents: () => axiosInstance.get('/api/students'),
-    getStudentById: (id) => axiosInstance.get(`/api/student/${id}`),
-    createStudent: (data) => axiosInstance.post('/api/student', data),
-    updateStudent: (id, data) => axiosInstance.put(`/api/student/${id}`, data),
-    deleteStudent: (id) => axiosInstance.delete(`/api/student/${id}`),
+    getStudentById: (id) => axiosInstance.get(`/api/students/${id}`),
+    createStudent: (data) => axiosInstance.post('/api/students', data),
+    updateStudent: (id, data) => axiosInstance.put(`/api/students/${id}`, data),
+    deleteStudent: (id) => axiosInstance.delete(`/api/students/${id}`),
 
      // Roles 
     getRoles: (params = '') => axiosInstance.get(`/api/roles${params}`),
-    getRoleById: (id) => axiosInstance.get(`/api/role/${id}`),
-    createRole: (data) => axiosInstance.post('/api/role', data),
-    updateRole: (id, data) => axiosInstance.put(`/api/role/${id}`, data),
-    deleteRole: (id) => axiosInstance.delete(`/api/role/${id}`),
+    getRoleById: (id) => axiosInstance.get(`/api/roles/${id}`),
+    createRole: (data) => axiosInstance.post('/api/roles', data),
+    updateRole: (id, data) => axiosInstance.put(`/api/roles/${id}`, data),
+    deleteRole: (id) => axiosInstance.delete(`/api/roles/${id}`),
 
      // Permissions 
     getPermissions: (params = '') => axiosInstance.get(`/api/permissions${params}`),
-    getPermissionById: (id) => axiosInstance.get(`/api/permission/${id}`),
-    createPermission: (data) => axiosInstance.post('/api/permission', data),
-    updatePermission: (id, data) => axiosInstance.put(`/api/permission/${id}`, data),
-    deletePermission: (id) => axiosInstance.delete(`/api/permission/${id}`),
+    getPermissionById: (id) => axiosInstance.get(`/api/permissions/${id}`),
+    createPermission: (data) => axiosInstance.post('/api/permissions', data),
+    updatePermission: (id, data) => axiosInstance.put(`/api/permissions/${id}`, data),
+    deletePermission: (id) => axiosInstance.delete(`/api/permissions/${id}`),
 
     getPositions: (params = '') => axiosInstance.get(`/api/positions${params}`),
-    getPositionById: (id) => axiosInstance.get(`/api/position/${id}`),
-    createPosition: (data) => axiosInstance.post('/api/position', data),
-    updatePosition: (id, data) => axiosInstance.put(`/api/position/${id}`, data),
-    deletePosition: (id) => axiosInstance.delete(`/api/position/${id}`),
+    getPositionById: (id) => axiosInstance.get(`/api/positions/${id}`),
+    createPosition: (data) => axiosInstance.post('/api/positions', data),
+    updatePosition: (id, data) => axiosInstance.put(`/api/positions/${id}`, data),
+    deletePosition: (id) => axiosInstance.delete(`/api/positions/${id}`),
 
      // Rooms 
     getRooms: () => axiosInstance.get('/api/rooms'),
-    getRoomById: (id) => axiosInstance.get(`/api/room/${id}`),
-    createRoom: (data) => axiosInstance.post('/api/room', data),
-    updateRoom: (id, data) => axiosInstance.put(`/api/room/${id}`, data),
-    deleteRoom: (id) => axiosInstance.delete(`/api/room/${id}`),
+    getRoomById: (id) => axiosInstance.get(`/api/rooms/${id}`),
+    createRoom: (data) => axiosInstance.post('/api/rooms', data),
+    updateRoom: (id, data) => axiosInstance.put(`/api/rooms/${id}`, data),
+    deleteRoom: (id) => axiosInstance.delete(`/api/rooms/${id}`),
 
      // Subjects 
     getSubjects: () => axiosInstance.get('/api/subjects'),
-    getSubjectById: (id) => axiosInstance.get(`/api/subject/${id}`),
-    createSubject: (data) => axiosInstance.post('/api/subject', data),
-    updateSubject: (id, data) => axiosInstance.put(`/api/subject/${id}`, data),
-    deleteSubject: (id) => axiosInstance.delete(`/api/subject/${id}`),
+    getSubjectById: (id) => axiosInstance.get(`/api/subjects/${id}`),
+    createSubject: (data) => axiosInstance.post('/api/subjects', data),
+    updateSubject: (id, data) => axiosInstance.put(`/api/subjects/${id}`, data),
+    deleteSubject: (id) => axiosInstance.delete(`/api/subjects/${id}`),
 
      // AcademicYears 
-    getAcademicYears: () => axiosInstance.get('/api/academic-years'),
-    getAcademicYearById: (id) => axiosInstance.get(`/api/academic-year/${id}`),
-    createAcademicYear: (data) => axiosInstance.post('/api/academic-year', data),
-    updateAcademicYear: (id, data) => axiosInstance.put(`/api/academic-year/${id}`, data),
-    deleteAcademicYear: (id) => axiosInstance.delete(`/api/academic-year/${id}`),
+    getAcademicYears: (params = '') => axiosInstance.get(`/api/academic_years${params}`),
+    getAcademicYearById: (id) => axiosInstance.get(`/api/academic_years/${id}`),
+    createAcademicYear: (data) => axiosInstance.post('/api/academic_years', data),
+    updateAcademicYear: (id, data) => axiosInstance.put(`/api/academic_years/${id}`, data),
+    deleteAcademicYear: (id) => axiosInstance.delete(`/api/academic_years/${id}`),
 
      // Semesters 
     getSemesters: () => axiosInstance.get('/api/semesters'),
-    getSemesterById: (id) => axiosInstance.get(`/api/semester/${id}`),
-    createSemester: (data) => axiosInstance.post('/api/semester', data),
-    updateSemester: (id, data) => axiosInstance.put(`/api/semester/${id}`, data),
-    deleteSemester: (id) => axiosInstance.delete(`/api/semester/${id}`),
+    getSemesterById: (id) => axiosInstance.get(`/api/semesters/${id}`),
+    createSemester: (data) => axiosInstance.post('/api/semesters', data),
+    updateSemester: (id, data) => axiosInstance.put(`/api/semesters/${id}`, data),
+    deleteSemester: (id) => axiosInstance.delete(`/api/semesters/${id}`),
 
      // Levels 
     getLevels: () => axiosInstance.get('/api/levels'),
@@ -325,11 +325,11 @@ export const api = {
     deleteLevel: (id) => axiosInstance.delete(`/api/level/${id}`),
 
      // ClassLevels 
-    getClassLevels: () => axiosInstance.get('/api/class-levels'),
-    getClassLevelById: (id) => axiosInstance.get(`/api/class-level/${id}`),
-    createClassLevel: (data) => axiosInstance.post('/api/class-level', data),
-    updateClassLevel: (id, data) => axiosInstance.put(`/api/class-level/${id}`, data),
-    deleteClassLevel: (id) => axiosInstance.delete(`/api/class-level/${id}`),
+    getClassLevels: (params = '') => axiosInstance.get(`/api/class_levels${params}`),
+    getClassLevelById: (id) => axiosInstance.get(`/api/class_levels/${id}`),
+    createClassLevel: (data) => axiosInstance.post('/api/class_levels', data),
+    updateClassLevel: (id, data) => axiosInstance.put(`/api/class_levels/${id}`, data),
+    deleteClassLevel: (id) => axiosInstance.delete(`/api/class_levels/${id}`),
 
 
      // ClassSchedules 
@@ -347,11 +347,11 @@ export const api = {
     deleteClassSubject: (id) => axiosInstance.delete(`/api/class-subject/${id}`),
 
      // Classs 
-    getClasss: () => axiosInstance.get('/api/classs'),
-    getClassById: (id) => axiosInstance.get(`/api/class/${id}`),
-    createClass: (data) => axiosInstance.post('/api/class', data),
-    updateClass: (id, data) => axiosInstance.put(`/api/class/${id}`, data),
-    deleteClass: (id) => axiosInstance.delete(`/api/class/${id}`),
+    getClasss: () => axiosInstance.get('/api/classes'),
+    getClassById: (id) => axiosInstance.get(`/api/classes/${id}`),
+    createClass: (data) => axiosInstance.post('/api/classes', data),
+    updateClass: (id, data) => axiosInstance.put(`/api/classes/${id}`, data),
+    deleteClass: (id) => axiosInstance.delete(`/api/classes/${id}`),
 
      // ReportCards 
     getReportCards: () => axiosInstance.get('/api/report-cards'),
@@ -390,17 +390,17 @@ export const api = {
 
     // Attendances 
     getAttendances: () => axiosInstance.get('/api/attendances'),
-    getAttendanceById: (id) => axiosInstance.get(`/api/attendance/${id}`),
-    createAttendance: (data) => axiosInstance.post('/api/attendance', data),
-    updateAttendance: (id, data) => axiosInstance.put(`/api/attendance/${id}`, data),
-    deleteAttendance: (id) => axiosInstance.delete(`/api/attendance/${id}`),
+    getAttendanceById: (id) => axiosInstance.get(`/api/attendances/${id}`),
+    createAttendance: (data) => axiosInstance.post('/api/attendances', data),
+    updateAttendance: (id, data) => axiosInstance.put(`/api/attendances/${id}`, data),
+    deleteAttendance: (id) => axiosInstance.delete(`/api/attendances/${id}`),
 
     // Settings 
     getSettings: (params = '') => axiosInstance.get(`/api/settings${params}`),
-    getSettingById: (id) => axiosInstance.get(`/api/setting/${id}`),
-    createSetting: (data) => axiosInstance.post('/api/setting', data),
-    updateSetting: (id, data) => axiosInstance.put(`/api/setting/${id}`, data),
-    deleteSetting: (id) => axiosInstance.delete(`/api/setting/${id}`),
+    getSettingById: (id) => axiosInstance.get(`/api/settings/${id}`),
+    createSetting: (data) => axiosInstance.post('/api/settings', data),
+    updateSetting: (id, data) => axiosInstance.put(`/api/settings/${id}`, data),
+    deleteSetting: (id) => axiosInstance.delete(`/api/settings/${id}`),
 };
 
 export default axiosInstance;

@@ -47,8 +47,16 @@ export function usePagination(fetchFunction, initialParams = {}) {
       });
       console.log(params.toString())
       const response = await fetchFunction(`?${params.toString()}`);
-      const result = response.data || response;
-      
+      // Interceptor axios sudah mengembalikan body respons. Dua bentuk
+      // yang beredar di backend:
+      //  - envelope: { success, data: { data: [...], pagination } }
+      //  - polos:    { data: [...], pagination }
+      // Normalisasi keduanya ke { data, pagination }.
+      const result =
+        response?.data && !Array.isArray(response.data)
+          ? response.data
+          : response;
+
       setData(result.data || []);
       setPagination(prev => ({
         ...prev,
