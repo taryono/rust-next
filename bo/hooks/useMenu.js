@@ -9,7 +9,7 @@ export function useMenus() {
     useEffect(() => {
         const fetch = async () => {
             try {
-                const res = await api.get('/menus/my');
+                const res = await api.getMyMenus();
                 setMenus(res.data);
             } catch (err) {
                 console.error('Failed to fetch menus:', err);

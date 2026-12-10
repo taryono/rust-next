@@ -89,10 +89,10 @@ export default function Units() {
     return name?.split(' ').map(n => n[0]).join('').toUpperCase() || '??';
   };  
 
-  if (loading && class_levels.length === 0) {
+  if (isLoading && total === 0) {
     return (
       <AuthLayout>
-        <Loader title={"Loading Levels...."} /> 
+        <Loader title={"Loading Academic Years...."} /> 
       </AuthLayout>
     );
   } 

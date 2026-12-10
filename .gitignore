@@ -30,3 +30,7 @@ yarn-error.log*
 *.swo
 *~
 node_modules
+
+# DocManager: isi folder uploads tidak dilacak (kecuali .gitkeep)
+/backend/uploads/*
+!/backend/uploads/.gitkeep

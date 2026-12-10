@@ -1,0 +1,1 @@
+{"dependencies":{"zustand":"^5.0.9"},"description":"Komponen UI bersama untuk bo, onboarding, portal (Bootstrap 5)","exports":{".":"./src/index.js","./ToastProvider":"./src/ToastProvider.jsx","./toastStore":"./src/toastStore.js"},"main":"src/index.js","name":"@sekolah/ui","private":true,"type":"module","version":"1.0.0"}

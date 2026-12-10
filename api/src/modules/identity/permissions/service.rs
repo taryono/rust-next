@@ -171,7 +171,6 @@ impl PermissionService {
         permissions.extend(Self::get_permissions_from_roles(db, user_id, foundation_id).await?);
 
         permissions.extend(Self::get_permissions_from_user(db, user_id, foundation_id).await?);
-        dbg!(permissions.iter().clone());
         Ok(permissions)
     }
 
@@ -214,10 +213,23 @@ impl PermissionService {
                 .is_null(),
             )
             .and_where(Expr::col((role_users::Entity, role_users::Column::DeletedAt)).is_null())
-            .and_where(Expr::col((
-                role_permissions::Entity,
-                role_permissions::Column::FoundationId,
-            )))
+            // Scope yayasan pada pemberian izin lewat role:
+            // NULL = berlaku global, terisi = hanya untuk yayasan itu.
+            // (Sebelumnya kondisi ini tanpa operator sehingga MySQL
+            // menafsirkannya sebagai truthiness: baris NULL terbuang dan
+            // baris yayasan lain ikut lolos.)
+            .and_where(
+                Expr::col((
+                    role_permissions::Entity,
+                    role_permissions::Column::FoundationId,
+                ))
+                .is_null()
+                .or(Expr::col((
+                    role_permissions::Entity,
+                    role_permissions::Column::FoundationId,
+                ))
+                .eq(foundation_id)),
+            )
             .and_where(
                 Expr::col((permissions::Entity, permissions::Column::FoundationId))
                     .eq(foundation_id),
@@ -225,7 +237,6 @@ impl PermissionService {
         let builder = db.get_database_backend();
         let statement = builder.build(&query);
 
-        println!("DEBUG SQL: {}", statement.to_string());
 
         let results = PermCode::find_by_statement(statement).all(db).await?;
 
@@ -245,7 +256,9 @@ impl PermissionService {
                 user_permissions::Relation::Permissions.def(),
             )
             .filter(user_permissions::Column::UserId.eq(user_id))
+            .filter(user_permissions::Column::DeletedAt.is_null())
             .filter(permissions::Column::FoundationId.eq(foundation_id))
+            .filter(permissions::Column::DeletedAt.is_null())
             .all(db)
             .await?;
 

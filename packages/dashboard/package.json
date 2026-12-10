@@ -1,0 +1,1 @@
+{"description":"Kerangka dashboard bersama: TopNav + Sidebar dengan menu multilevel data-driven (struktur menu di file data, bukan hardcode di komponen)","exports":{".":"./src/index.js","./SidebarMenu":"./src/SidebarMenu.jsx","./TopNav":"./src/TopNav.jsx"},"main":"src/index.js","name":"@sekolah/dashboard","private":true,"type":"module","version":"1.0.0"}

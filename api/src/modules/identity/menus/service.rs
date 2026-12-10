@@ -9,7 +9,7 @@ use crate::traits::AuditFields;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 use entity::menu_permissions;
 use entity::menu_roles;
-use entity::{menus, role_permissions, role_users};
+use entity::{menus, permissions, role_users};
 use sea_orm::{ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter, QueryOrder, Set};
 use std::collections::HashSet;
 use validator::Validate;
@@ -168,12 +168,22 @@ impl MenuService {
     // ============================================================
     // Menu tree untuk user — return AppError bukan Box<dyn Error>
     // ============================================================
-    pub async fn get_menus_for_user(&self, user_id: i64) -> Result<Vec<Box<MenuTree>>, AppError> {
+    pub async fn get_menus_for_user(
+        &self,
+        user_id: i64,
+        foundation_id: i64,
+        permission_codes: &[String],
+    ) -> Result<Vec<Box<MenuTree>>, AppError> {
         // ✅ konsisten pakai AppError
         let user_role_ids = self.get_user_role_ids(user_id).await?;
-        let user_permission_ids = self.get_permissions_from_roles(&user_role_ids).await?;
+        // Izin TIDAK diturunkan ulang di sini: kode izin yang dipakai
+        // adalah hasil resolve_user_permissions saat login (klaim JWT),
+        // sehingga menu yang tampil selalu konsisten dengan token.
+        // (Sebelumnya service ini menurunkan izin sendiri dari
+        // role_permissions tanpa scope yayasan dan tanpa izin langsung,
+        // sehingga menu bisa berbeda dari klaim JWT.)
         let flat_menus = self
-            .get_filtered_flat_menus(&user_role_ids, &user_permission_ids)
+            .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id)
             .await?;
 
         Ok(Self::build_menu_tree(&flat_menus, None))
@@ -182,6 +192,7 @@ impl MenuService {
     async fn get_user_role_ids(&self, user_id: i64) -> Result<Vec<i64>, AppError> {
         let role_ids = role_users::Entity::find()
             .filter(role_users::Column::UserId.eq(user_id))
+            .filter(role_users::Column::DeletedAt.is_null())
             .all(self.repository.conn())
             .await
             .map_err(|e| AppError::DatabaseError(e.to_string()))?
@@ -192,27 +203,11 @@ impl MenuService {
         Ok(role_ids)
     }
 
-    async fn get_permissions_from_roles(&self, role_ids: &[i64]) -> Result<Vec<i64>, AppError> {
-        if role_ids.is_empty() {
-            return Ok(vec![]);
-        }
-
-        let permission_ids = role_permissions::Entity::find()
-            .filter(role_permissions::Column::RoleId.is_in(role_ids.to_vec()))
-            .all(self.repository.conn())
-            .await
-            .map_err(|e| AppError::DatabaseError(e.to_string()))?
-            .into_iter()
-            .map(|row| row.permission_id)
-            .collect();
-
-        Ok(permission_ids)
-    }
-
     async fn get_filtered_flat_menus(
         &self,
         user_role_ids: &[i64],
-        user_permission_ids: &[i64],
+        permission_codes: &[String],
+        foundation_id: i64,
     ) -> Result<Vec<FlatMenu>, AppError> {
         // Load menu_roles entries
         let all_menu_role_entries: Vec<(i64, i64)> = menu_roles::Entity::find()
@@ -248,14 +243,31 @@ impl MenuService {
             .map(|(menu_id, _)| *menu_id)
             .collect();
 
+        // Petakan permission_id -> code untuk izin milik yayasan user,
+        // lalu cocokkan dengan kode izin dari klaim JWT.
+        let perm_code_by_id: std::collections::HashMap<i64, String> = permissions::Entity::find()
+            .filter(permissions::Column::FoundationId.eq(foundation_id))
+            .filter(permissions::Column::DeletedAt.is_null())
+            .all(self.repository.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?
+            .into_iter()
+            .map(|row| (row.id, row.code))
+            .collect();
+
         let menus_perm_matched: HashSet<i64> = all_menu_perm_entries
             .iter()
-            .filter(|(_, perm_id)| user_permission_ids.contains(perm_id))
+            .filter(|(_, perm_id)| {
+                perm_code_by_id
+                    .get(perm_id)
+                    .is_some_and(|code| permission_codes.iter().any(|c| c == code))
+            })
             .map(|(menu_id, _)| *menu_id)
             .collect();
 
         // Query semua menu aktif
         let all_menus = menus::Entity::find()
+            .filter(menus::Column::FoundationId.eq(foundation_id))
             .filter(menus::Column::IsActive.eq(true))
             .filter(menus::Column::DeletedAt.is_null())
             .order_by_asc(menus::Column::ParentId)

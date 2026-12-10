@@ -156,7 +156,7 @@ pub async fn get_my_menus(
 ) -> Result<HttpResponse, AppError> {
     let menus = app_state
         .menu_service
-        .get_menus_for_user(ctx.user_id)
+        .get_menus_for_user(ctx.user_id, ctx.foundation_id, &ctx.permissions)
         .await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success(menus)))

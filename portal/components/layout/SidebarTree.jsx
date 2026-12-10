@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 
 export default function Sidebar() {
   const { sidebarOpen, sidebarCollapsed, closeSidebar } = useUIStore();
-  const { user } = useAuthStore();
+  const { user, menus } = useAuthStore();
   const pathname = usePathname();
   const [isMobile, setIsMobile] = useState(false);
 
@@ -33,6 +33,11 @@ export default function Sidebar() {
       !menu.roles ||
       (user && menu.roles.some(role => user.roles.includes(role)))
   );
+
+  // Utamakan menu dari backend (sudah terfilter role + permission user
+  // saat login). Bila backend belum mengembalikan menu apa pun (mis.
+  // tabel menus belum di-seed), pakai konfigurasi statis seperti semula.
+  const sourceMenu = menus && menus.length > 0 ? menus : filteredMenu;
 
   return (
     <>
@@ -57,7 +62,7 @@ export default function Sidebar() {
         </div>
 
         <ul className="navbar-nav">
-          {filteredMenu.map((menu, idx) => (
+          {sourceMenu.map((menu, idx) => (
             <TreeMenuItem
               key={idx}
               menu={menu}

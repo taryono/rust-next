@@ -80,7 +80,10 @@ async fn main() -> std::io::Result<()> {
         // ✨ Gunakan macro yang auto-generated dari build.rs
 
         let cors = Cors::default()
-            .allowed_origin("http://localhost:3000") // Frontend URL
+            .allowed_origin("http://localhost:3000") // Frontend URL (dev)
+            .allowed_origin("http://localhost:3001") // bo (docker-compose)
+            .allowed_origin("http://localhost:3002") // onboarding (docker-compose)
+            .allowed_origin("http://localhost:3003") // portal (docker-compose)
             .allowed_origin("http://172.18.228.123:3000") // Frontend URL
             // .allowed_origin("https://yourfrontend.com")  // ← Production frontend
             // .allowed_origin(&format!("http://{}:3000", host))  // Dynamic

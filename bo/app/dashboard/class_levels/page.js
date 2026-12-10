@@ -90,7 +90,7 @@ export default function Units() {
     return name?.split(' ').map(n => n[0]).join('').toUpperCase() || '??';
   };  
 
-  if (loading && class_levels.length === 0) {
+  if (loading && units.length === 0) {
     return (
       <AuthLayout>
         <Loader title={"Loading Levels...."} /> 

@@ -1,7 +1,2 @@
-import { create } from 'zustand';
-
-export default create((set) => ({
-  toast: null,
-  showToast: (toast) => set({ toast }),
-  clearToast: () => set({ toast: null }),
-}));
+// Implementasi bersama kini di @sekolah/ui — re-export, lihat bo/lib/api.js.
+export { default } from '@sekolah/ui/toastStore';
