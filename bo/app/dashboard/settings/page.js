@@ -13,12 +13,28 @@ import Filter from '@/components/ui/Filter';
 
 export default function Settings() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus pengaturan "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteSetting(item.id);
+      alertSuccess('Pengaturan berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus pengaturan');
+    }
+  };
+
   const {
     data: settings,
     loading,
     error,
     pagination,
     filters,
+    refresh,
     goToPage,
     changePerPage,
     updateFilters,
@@ -113,7 +129,7 @@ export default function Settings() {
                 
                 <div className="col-auto ms-auto d-print-none">
                   <div className="btn-list">
-                    <button className="btn btn-primary d-none d-sm-inline-block" onClick={()=> openModal('add-member',null)}>
+                    <button className="btn btn-primary d-none d-sm-inline-block" onClick={()=> openModal('add-setting', null, refresh)}>
                       <svg xmlns="http://www.w3.org/2000/svg" className="icon" width="24" height="24" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" fill="none" strokeLinecap="round" strokeLinejoin="round">
                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                         <path d="M12 5l0 14" />
@@ -186,8 +202,11 @@ export default function Settings() {
                                 <td className="text-secondary">{setting.email}</td> 
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-setting', setting, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(setting)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

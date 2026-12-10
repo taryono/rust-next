@@ -14,6 +14,21 @@ import TableFilters from '@/components/ui/TableFilters';
 
 export default function Roles() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus role "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteRole(item.id);
+      alertSuccess('Role berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus role');
+    }
+  };
+
   const {
     data: roles,
     loading,
@@ -116,7 +131,7 @@ export default function Roles() {
                 
                 <AddButton 
                   title="Add new role" 
-                  onClick={() => openModal('add-member', null, refresh)}
+                  onClick={() => openModal('add-role', null, refresh)}
                 />
               </div>
             </div>
@@ -189,8 +204,11 @@ export default function Roles() {
                                  
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-role', role, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(role)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

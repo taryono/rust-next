@@ -67,6 +67,27 @@ const treeMenuConfig = [
   },
 
   {
+    key: 'classes',
+    label: 'Kelas',
+    icon: 'ti ti-school',
+    menuContext: 'system_owner',
+    href: '/dashboard/classes',
+  },
+  {
+    key: 'semesters',
+    label: 'Semester',
+    icon: 'ti ti-calendar',
+    menuContext: 'system_owner',
+    href: '/dashboard/semesters',
+  },
+  {
+    key: 'employees',
+    label: 'Karyawan',
+    icon: 'ti ti-id-badge',
+    menuContext: 'system_owner',
+    href: '/dashboard/employees',
+  },
+  {
     key: 'departments',
     label: 'Departments',
     icon: 'ti ti-package',

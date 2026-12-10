@@ -12,12 +12,28 @@ import Loader from '@/components/ui/Loader';
 
 export default function Foundations() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus yayasan "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteFoundation(item.id);
+      alertSuccess('Yayasan berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus yayasan');
+    }
+  };
+
   const {
     data: foundations,
     loading,
     error,
     pagination,
     filters,
+    refresh,
     goToPage,
     changePerPage,
     updateFilters,
@@ -225,8 +241,11 @@ export default function Foundations() {
                                 </td>
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-foundation', foundation, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(foundation)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

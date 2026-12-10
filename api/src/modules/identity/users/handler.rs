@@ -395,9 +395,86 @@ pub async fn sync_roles(
 
 pub async fn create_multipart(
     app_state: web::Data<AppState>,
-    _ctx: ServiceContext,
-    mut payload: Multipart,
+    ctx: ServiceContext,
+    payload: Multipart,
 ) -> Result<HttpResponse, AppError> {
+    let (mut user_data, saved_image_path) =
+        parse_user_multipart(&app_state, payload).await?;
+
+    // foundation_id dari JWT (mode semua yayasan: pakai body/1).
+    if ctx.foundation_id != 0 {
+        user_data.foundation_id = ctx.foundation_id;
+    } else if user_data.foundation_id == 0 {
+        user_data.foundation_id = 1;
+    }
+
+    user_data
+        .validate()
+        .map_err(|e| AppError::ValidationError(e.to_string()))?;
+
+    let result = app_state
+        .user_service
+        .create_from_multipart(user_data)
+        .await
+        .map_err(|e| {
+            cleanup_orphan_image(&app_state, &saved_image_path);
+            e
+        })?;
+
+    Ok(HttpResponse::Created().json(ApiResponse::success(result)))
+}
+
+/// Update user + avatar (multipart). Sebelumnya endpoint ini tidak
+/// ada dan api.updateUser di frontend melempar ReferenceError
+/// (variabel id tidak terdefinisi) sehingga tidak ada request sama
+/// sekali dan langsung muncul alert gagal.
+#[utoipa::path(
+    put,
+    path = "/api/users/{id}/multipart",
+    tag = "Users",
+    request_body(content_type = "multipart/form-data", content = CreateUserMultipartRequest),
+    responses(
+        (status = 200, description = "User updated successfully", body = UserResponse),
+        (status = 400, description = "Bad request"),
+        (status = 404, description = "User not found")
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn update_multipart(
+    app_state: web::Data<AppState>,
+    ctx: ServiceContext,
+    id: web::Path<i64>,
+    payload: Multipart,
+) -> Result<HttpResponse, AppError> {
+    let (user_data, saved_image_path) = parse_user_multipart(&app_state, payload).await?;
+
+    let result = app_state
+        .user_service
+        .update_from_multipart(&ctx, id.into_inner(), user_data)
+        .await
+        .map_err(|e| {
+            cleanup_orphan_image(&app_state, &saved_image_path);
+            e
+        })?;
+
+    Ok(HttpResponse::Ok().json(ApiResponse::success(result)))
+}
+
+fn cleanup_orphan_image(app_state: &AppState, saved_image_path: &Option<String>) {
+    if let Some(path) = saved_image_path {
+        let path = path.clone();
+        let storage = app_state.file_storage.clone();
+        // actix spawn (bukan tokio::spawn): future SFTP tidak Send.
+        actix_web::rt::spawn(async move {
+            storage.delete(&path).await;
+        });
+    }
+}
+
+async fn parse_user_multipart(
+    app_state: &AppState,
+    mut payload: Multipart,
+) -> Result<(CreateUserMultipart, Option<String>), AppError> {
     let mut user_data = CreateUserMultipart::default();
     let mut roles: Vec<String> = Vec::new();
     let mut saved_image_path: Option<String> = None; // ✅ Fix #1: None bukan null
@@ -415,7 +492,7 @@ pub async fn create_multipart(
             // ✅ Fix #3: simpan ke variabel terpisah dulu
             // ✅ upload_dir dari config, bukan hardcoded
             let upload_dir = app_state.config.upload_dir_for("users");
-            let path = process_image_field(&mut field, &upload_dir, &app_state).await?;
+            let path = process_image_field(&mut field, &upload_dir, app_state).await?;
             user_data.image_path = path.clone();
             saved_image_path = path; // untuk keperluan cleanup
             continue;
@@ -455,28 +532,7 @@ pub async fn create_multipart(
         user_data.roles = Some(roles);
     }
 
-    user_data
-        .validate()
-        .map_err(|e| AppError::ValidationError(e.to_string()))?;
-
-    // ✅ Fix #4: cleanup orphaned image jika service gagal
-    let result = app_state
-        .user_service
-        .create_from_multipart(user_data)
-        .await
-        .map_err(|e| {
-            if let Some(ref path) = saved_image_path {
-                let path = path.clone();
-                let storage = app_state.file_storage.clone();
-                // actix spawn (bukan tokio::spawn): future SFTP tidak Send.
-                actix_web::rt::spawn(async move {
-                    storage.delete(&path).await;
-                });
-            }
-            e
-        })?;
-
-    Ok(HttpResponse::Created().json(ApiResponse::success(result)))
+    Ok((user_data, saved_image_path))
 }
 
 async fn process_image_field(

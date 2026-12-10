@@ -402,7 +402,7 @@ impl UserService {
         // Save to database
         let user = self.repository.create(user_model).await?;
 
-        if !data.roles.is_some() {
+        {
             // Handle roles if provided
             if let Some(roles) = data.roles {
                 for role_name in roles {
@@ -440,6 +440,111 @@ impl UserService {
         user_profile.insert(self.repository.conn()).await?;
 
         Ok(UserResponse::from(user))
+    }
+
+
+    /// Update user dari form multipart (termasuk avatar).
+    /// foundation_id user tidak berubah; user yayasan lain tidak
+    /// bisa diubah kecuali mode semua yayasan / lintas yayasan.
+    pub async fn update_from_multipart(
+        &self,
+        ctx: &ServiceContext,
+        user_id: i64,
+        data: CreateUserMultipart,
+    ) -> Result<UserResponse, AppError> {
+        let user = self
+            .repository
+            .find_not_deleted(user_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+
+        if ctx.foundation_id != 0 && user.foundation_id != ctx.foundation_id {
+            return Err(AppError::not_found("User not found".to_string()));
+        }
+
+        if !data.email.is_empty() && data.email != user.email {
+            if let Some(existing) = self.repository.find_by_email(&data.email).await? {
+                if existing.id != user_id {
+                    return Err(AppError::ConflictError(format!(
+                        "Email {} already exists",
+                        data.email
+                    )));
+                }
+            }
+        }
+
+        let mut active_user: users::ActiveModel = user.clone().into_active_model();
+        if !data.name.is_empty() {
+            active_user.name = Set(data.name.clone());
+        }
+        if !data.email.is_empty() {
+            active_user.email = Set(data.email.clone());
+            active_user.username = Set(Some(data.email.clone()));
+        }
+        if data.password.len() >= 6 {
+            active_user.password = Set(password::hash(&data.password)?);
+        }
+        if let Ok(status) = data.status.parse::<i8>() {
+            active_user.is_active = Set(Some(status));
+        }
+        if let Some(image_path) = &data.image_path {
+            active_user.avatar = Set(Some(image_path.clone()));
+        }
+        active_user.updated_at = Set(chrono::Utc::now());
+        let updated_user = self.repository.update(user_id, active_user).await?;
+
+        // Profil: update bila ada, buat bila belum ada.
+        let existing_profile = user_profiles::Entity::find()
+            .filter(user_profiles::Column::UserId.eq(user_id))
+            .one(self.repository.conn())
+            .await?;
+        let mut profile = match existing_profile {
+            Some(model) => model.into_active_model(),
+            None => user_profiles::ActiveModel {
+                foundation_id: Set(user.foundation_id),
+                user_id: Set(user_id),
+                ..Default::default()
+            },
+        };
+        if data.phone.is_some() { profile.phone = Set(data.phone.clone()); }
+        if data.dob.is_some() {
+            profile.dob = Set(data
+                .dob
+                .clone()
+                .and_then(|v| NaiveDate::parse_from_str(&v, "%Y-%m-%d").ok()));
+        }
+        if data.pob.is_some() { profile.pob = Set(data.pob.clone()); }
+        if data.bio.is_some() { profile.bio = Set(data.bio.clone()); }
+        if data.gender.is_some() { profile.gender = Set(Self::parse_gender(data.gender.clone())); }
+        if data.address.is_some() { profile.address = Set(data.address.clone()); }
+        if data.city.is_some() { profile.city = Set(data.city.clone()); }
+        if data.province.is_some() { profile.province = Set(data.province.clone()); }
+        if data.country.is_some() { profile.country = Set(data.country.clone()); }
+        if data.postal_code.is_some() { profile.postal_code = Set(data.postal_code.clone()); }
+        if data.latitude.is_some() { profile.latitude = Set(data.latitude.clone()); }
+        if data.longitude.is_some() { profile.longitude = Set(data.longitude.clone()); }
+        if data.timezone.is_some() { profile.timezone = Set(data.timezone.clone()); }
+        if let Some(image_path) = &data.image_path {
+            profile.avatar = Set(Some(image_path.clone()));
+        }
+        if profile.id.is_not_set() {
+            profile.insert(self.repository.conn()).await?;
+        } else {
+            profile.update(self.repository.conn()).await?;
+        }
+
+        if let Some(roles) = &data.roles {
+            let role_ids: Result<Vec<i64>, AppError> = roles
+                .iter()
+                .map(|r| {
+                    r.parse::<i64>()
+                        .map_err(|_| AppError::BadRequest(format!("Invalid role id: {r}")))
+                })
+                .collect();
+            self.sync_roles(user_id, role_ids?).await?;
+        }
+
+        Ok(UserResponse::from(updated_user))
     }
 
     fn parse_gender(value: Option<String>) -> Option<Gender> {

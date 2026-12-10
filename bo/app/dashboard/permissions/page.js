@@ -12,7 +12,22 @@ import Loader from '@/components/ui/Loader';
 import TableFilters from '@/components/ui/TableFilters';
 import AddButton from '@/components/ui/AddButton';
 export default function Permissions() {
-  const { openModal } = useModalStore(); 
+  const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus permission "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deletePermission(item.id);
+      alertSuccess('Permission berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus permission');
+    }
+  };
+ 
   const {
     data: permissions,
     loading,
@@ -201,8 +216,11 @@ export default function Permissions() {
                                 </td>
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-permission', permission, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(permission)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

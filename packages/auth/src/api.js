@@ -213,7 +213,7 @@ export const api = {
     changePassword: (data) => axiosInstance.post('/api/users/change-password', data),
     deleteUser: (id) => axiosInstance.delete(`/api/users/${id}`),
     createUser: (data) => axiosInstance.post('/api/users/create', data),
-    updateUser: (data) => axiosInstance.put(`/api/users/${id}`, data),
+    updateUser: (id, data) => axiosInstance.put(`/api/users/${id}/multipart`, data),
     createMultipart: (data) => axiosInstance.post('/api/users/multipart', data),
 
     // Foundations 
@@ -365,6 +365,7 @@ export const api = {
      // Classs 
     getClasss: () => axiosInstance.get('/api/classes'),
     getClassById: (id) => axiosInstance.get(`/api/classes/${id}`),
+    getClasses: (params = '') => axiosInstance.get(`/api/classes${params}`),
     createClass: (data) => axiosInstance.post('/api/classes', data),
     updateClass: (id, data) => axiosInstance.put(`/api/classes/${id}`, data),
     deleteClass: (id) => axiosInstance.delete(`/api/classes/${id}`),

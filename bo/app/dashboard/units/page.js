@@ -14,6 +14,21 @@ import TableFilters from '@/components/ui/TableFilters';
 
 export default function Units() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus unit "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteUnit(item.id);
+      alertSuccess('Unit berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus unit');
+    }
+  };
+
   const {
     data: units,
     loading,
@@ -189,8 +204,11 @@ export default function Units() {
                                  
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-unit', unit, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(unit)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

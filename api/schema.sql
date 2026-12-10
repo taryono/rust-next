@@ -127,7 +127,10 @@ VALUES
   (119, 'teacher_list',        'All Teachers',       1, '/dashboard/teachers',             'ti ti-package',            118,  1, 'bo',     1),
   (120, 'departments',         'Departments',        1, '/dashboard/departments',          'ti ti-package',            NULL, 5, 'bo',     1),
   (121, 'foundation_types',    'Tipe Yayasan',       1, '/dashboard/foundation_types',     'ti ti-package',            NULL, 6, 'bo',     1),
-  (122, 'setting',             'Settings',           1, '/dashboard/settings',             'ti ti-settings',           NULL, 7, 'bo',     1)
+  (122, 'setting',             'Settings',           1, '/dashboard/settings',             'ti ti-settings',           NULL, 7, 'bo',     1),
+  (123, 'classes',             'Kelas',              1, '/dashboard/classes',              'ti ti-school',             NULL, 8, 'bo',     1),
+  (124, 'semesters',           'Semester',           1, '/dashboard/semesters',            'ti ti-calendar',           NULL, 9, 'bo',     1),
+  (125, 'employees',           'Karyawan',           1, '/dashboard/employees',            'ti ti-id-badge',           NULL, 10, 'bo',    1)
 ON DUPLICATE KEY UPDATE
   `label` = VALUES(`label`),
   `href` = VALUES(`href`),
@@ -337,6 +340,9 @@ INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'departments' AND p.`code` = 'departments.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'foundation_types' AND p.`code` = 'foundation_types.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'setting' AND p.`code` = 'settings.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'classes' AND p.`code` = 'classes.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'semesters' AND p.`code` = 'semesters.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'employees' AND p.`code` = 'employees.view';
 
 -- Role pengelola yayasan utama + grant seluruh katalog (scope global).
 INSERT INTO `roles` (`foundation_id`, `code`, `name`, `description`) VALUES

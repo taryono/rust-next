@@ -12,12 +12,28 @@ import Loader from '@/components/ui/Loader';
 
 export default function Teachers() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus guru "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteTeacher(item.id);
+      alertSuccess('Guru berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus guru');
+    }
+  };
+
   const {
     data: teachers,
     loading,
     error,
     pagination,
     filters,
+    refresh,
     goToPage,
     changePerPage,
     updateFilters,
@@ -225,8 +241,11 @@ export default function Teachers() {
                                 </td>
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-teacher', teacher, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(teacher)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

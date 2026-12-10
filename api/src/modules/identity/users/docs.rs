@@ -24,6 +24,7 @@ use utoipa::OpenApi;
         handler::sync_roles,
         // Multipart
         handler::create_multipart,
+        handler::update_multipart,
     ),
     components(
         schemas(

@@ -198,6 +198,9 @@ INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'departments' AND p.`code` = 'departments.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'foundation_types' AND p.`code` = 'foundation_types.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'setting' AND p.`code` = 'settings.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'classes' AND p.`code` = 'classes.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'semesters' AND p.`code` = 'semesters.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'employees' AND p.`code` = 'employees.view';
 
 -- Role pengelola yayasan utama + grant seluruh katalog (scope global).
 INSERT INTO `roles` (`foundation_id`, `code`, `name`, `description`) VALUES

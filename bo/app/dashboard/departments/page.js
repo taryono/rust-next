@@ -14,6 +14,21 @@ import TableFilters from '@/components/ui/TableFilters';
 
 export default function Departments() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus departemen "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteDepartment(item.id);
+      alertSuccess('Departemen berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus departemen');
+    }
+  };
+
   const {
     data: departments,
     loading,
@@ -116,7 +131,7 @@ export default function Departments() {
                 
                 <AddButton 
                   title="Add new department" 
-                  onClick={() => openModal('add-member', null, refresh)}
+                  onClick={() => openModal('add-department', null, refresh)}
                 />
               </div>
             </div>
@@ -189,8 +204,11 @@ export default function Departments() {
                                  
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-department', department, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(department)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

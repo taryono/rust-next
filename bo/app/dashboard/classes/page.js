@@ -12,16 +12,32 @@ import CardHeader from '@/components/ui/CardHeader';
 
 export default function Units() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus kelas "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteClass(item.id);
+      alertSuccess('Kelas berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus kelas');
+    }
+  };
+
   const {
     data: units,
     loading,
     error,
     pagination,
     filters,
+    refresh,
     goToPage,
     changePerPage,
     updateFilters,
-  } = usePagination(api.getUnits);
+  } = usePagination(api.getClasses);
  
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRole, setFilterRole] = useState('all');
@@ -48,7 +64,7 @@ export default function Units() {
       if (searchQuery) params.append('search', searchQuery);
       if (filterRole !== 'all') params.append('role', filterRole);
       
-      const response = await api.getUnits(`?${params.toString()}`);
+      const response = await api.getClasses(`?${params.toString()}`);
       const data = response.data || response; 
       setTotal(data.total || 0);
       setTotalPages(data.total_pages || 1);
@@ -113,7 +129,7 @@ export default function Units() {
                 
                 <div className="col-auto ms-auto d-print-none">
                   <div className="btn-list">
-                    <button className="btn btn-primary d-none d-sm-inline-block" onClick={()=> openModal('add-member',null)}>
+                    <button className="btn btn-primary d-none d-sm-inline-block" onClick={()=> openModal('add-class', null, refresh)}>
                       <svg xmlns="http://www.w3.org/2000/svg" className="icon" width="24" height="24" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" fill="none" strokeLinecap="round" strokeLinejoin="round">
                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                         <path d="M12 5l0 14" />
@@ -215,8 +231,11 @@ export default function Units() {
                                 <td className="text-secondary">{unit.email}</td> 
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-class', unit, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(unit)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

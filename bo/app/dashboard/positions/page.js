@@ -13,12 +13,28 @@ import Loader from '@/components/ui/Loader';
 
 export default function Positions() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus jabatan "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deletePosition(item.id);
+      alertSuccess('Jabatan berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus jabatan');
+    }
+  };
+
   const {
     data: positions,
     loading,
     error,
     pagination,
     filters,
+    refresh,
     goToPage,
     changePerPage,
     updateFilters,
@@ -114,7 +130,7 @@ export default function Positions() {
                 
                 <div className="col-auto ms-auto d-print-none">
                   <div className="btn-list">
-                    <button className="btn btn-primary d-none d-sm-inline-block" onClick={()=> openModal('add-member',null)}>
+                    <button className="btn btn-primary d-none d-sm-inline-block" onClick={()=> openModal('add-position', null, refresh)}>
                       <svg xmlns="http://www.w3.org/2000/svg" className="icon" width="24" height="24" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" fill="none" strokeLinecap="round" strokeLinejoin="round">
                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                         <path d="M12 5l0 14" />
@@ -216,8 +232,11 @@ export default function Positions() {
                                 <td className="text-secondary">{position.description}</td> 
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-position', position, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(position)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>

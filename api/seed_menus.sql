@@ -42,7 +42,10 @@ VALUES
   (119, 'teacher_list',        'All Teachers',       1, '/dashboard/teachers',             'ti ti-package',            118,  1, 'bo',     1),
   (120, 'departments',         'Departments',        1, '/dashboard/departments',          'ti ti-package',            NULL, 5, 'bo',     1),
   (121, 'foundation_types',    'Tipe Yayasan',       1, '/dashboard/foundation_types',     'ti ti-package',            NULL, 6, 'bo',     1),
-  (122, 'setting',             'Settings',           1, '/dashboard/settings',             'ti ti-settings',           NULL, 7, 'bo',     1)
+  (122, 'setting',             'Settings',           1, '/dashboard/settings',             'ti ti-settings',           NULL, 7, 'bo',     1),
+  (123, 'classes',             'Kelas',              1, '/dashboard/classes',              'ti ti-school',             NULL, 8, 'bo',     1),
+  (124, 'semesters',           'Semester',           1, '/dashboard/semesters',            'ti ti-calendar',           NULL, 9, 'bo',     1),
+  (125, 'employees',           'Karyawan',           1, '/dashboard/employees',            'ti ti-id-badge',           NULL, 10, 'bo',    1)
 ON DUPLICATE KEY UPDATE
   `label` = VALUES(`label`),
   `href` = VALUES(`href`),

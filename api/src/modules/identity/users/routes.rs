@@ -13,6 +13,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/me", web::put().to(handler::update))
             .route("/change-password", web::post().to(handler::change_password))
             .route("/multipart", web::post().to(handler::create_multipart))
+            .route("/{id}/multipart", web::put().to(handler::update_multipart))
             .route("/{id}", web::get().to(handler::get_by_id))
             .route("/{id}", web::delete().to(handler::delete_user))
             .route("/{id}/force", web::delete().to(handler::force_delete_user))

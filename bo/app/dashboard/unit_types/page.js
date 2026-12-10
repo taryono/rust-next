@@ -14,6 +14,21 @@ import TableFilters from '@/components/ui/TableFilters';
 
 export default function UnitTypes() {
   const { openModal } = useModalStore();
+  const handleDelete = async (item) => {
+    const confirmed = await alertConfirm(
+      `Hapus tipe unit "${item.name || item.id}"?`,
+      'Data yang dihapus tidak dapat dikembalikan.'
+    );
+    if (!confirmed) return;
+    try {
+      await api.deleteUnitType(item.id);
+      alertSuccess('Tipe unit berhasil dihapus');
+      refresh?.();
+    } catch (err) {
+      alertError(err.response?.data?.error || err.response?.data?.message || 'Gagal menghapus tipe unit');
+    }
+  };
+
   const {
     data: unit_types,
     loading,
@@ -189,8 +204,11 @@ export default function UnitTypes() {
                                  
                                 <td>
                                   <div className="btn-list flex-nowrap">
-                                    <button className="btn btn-sm btn-icon btn-ghost-primary">
+                                    <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-unit-type', unit_type, refresh)}>
                                       Edit
+                                    </button>
+                                    <button className="btn btn-sm btn-icon btn-ghost-danger" onClick={() => handleDelete(unit_type)}>
+                                      Hapus
                                     </button>
                                   </div>
                                 </td>
