@@ -13,7 +13,12 @@ pub struct Claims {
     pub iat: usize,
     pub token_type: String,
     pub roles: Vec<String>,
-    pub permissions: Vec<String>,
+    /// Permission terkompaksi agar token tidak membengkak (katalog
+    /// 160 permission sebagai kode penuh membuat cookie token
+    /// melewati batas 4KB dan login gagal tersimpan).
+    /// Format: "users:vcud;roles:v;!kode.custom" (v=view c=create
+    /// u=update d=delete; awalan ! = kode di luar katalog CRUD).
+    pub permissions: String,
     /// Boleh lintas yayasan (role system_owner atau yayasan asal = 1).
     #[serde(default)]
     pub can_cross_foundation: bool,
@@ -62,7 +67,7 @@ impl Claims {
             exp: exp.timestamp() as usize,
             token_type,
             roles,
-            permissions,
+            permissions: encode_permissions(&permissions),
             can_cross_foundation: false,
             home_foundation_id: foundation_id,
             as_foundation_id: None,
@@ -134,4 +139,65 @@ pub fn verify_refresh_token(token: &str) -> Result<Claims, jsonwebtoken::errors:
     }
 
     Ok(token_data.claims)
+}
+
+fn encode_permissions(codes: &[String]) -> String {
+    use std::collections::BTreeMap;
+    let mut by_resource: BTreeMap<&str, String> = BTreeMap::new();
+    let mut custom: Vec<String> = Vec::new();
+    for code in codes {
+        match code.rsplit_once('.') {
+            Some((resource, action)) => {
+                let letter = match action {
+                    "view" => 'v',
+                    "create" => 'c',
+                    "update" => 'u',
+                    "delete" => 'd',
+                    _ => {
+                        custom.push(format!("!{code}"));
+                        continue;
+                    }
+                };
+                let entry = by_resource.entry(resource).or_default();
+                if !entry.contains(letter) {
+                    entry.push(letter);
+                }
+            }
+            None => custom.push(format!("!{code}")),
+        }
+    }
+    let mut parts: Vec<String> = by_resource
+        .into_iter()
+        .map(|(resource, letters)| format!("{resource}:{letters}"))
+        .collect();
+    parts.extend(custom);
+    parts.join(";")
+}
+
+impl Claims {
+    /// Daftar kode permission hasil decode klaim terkompaksi.
+    pub fn permission_codes(&self) -> Vec<String> {
+        let mut codes = Vec::new();
+        for part in self.permissions.split(';').filter(|p| !p.is_empty()) {
+            if let Some(custom) = part.strip_prefix('!') {
+                codes.push(custom.to_string());
+            } else if let Some((resource, letters)) = part.split_once(':') {
+                for letter in letters.chars() {
+                    let action = match letter {
+                        'v' => "view",
+                        'c' => "create",
+                        'u' => "update",
+                        'd' => "delete",
+                        _ => continue,
+                    };
+                    codes.push(format!("{resource}.{action}"));
+                }
+            }
+        }
+        codes
+    }
+
+    pub fn has_permission(&self, code: &str) -> bool {
+        self.permission_codes().iter().any(|c| c == code)
+    }
 }

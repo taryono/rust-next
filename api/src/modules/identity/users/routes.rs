@@ -5,6 +5,7 @@ use actix_web::web;
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/users")
+            .wrap(crate::middleware::permission::PermissionMiddleware)
             .wrap(JwtMiddleware)
             .route("", web::get().to(handler::get_users))
             .route("", web::post().to(handler::create))

@@ -13,6 +13,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     // ----------------------------------------------------------------
     cfg.service(
         web::scope("/api/foundation-regulations")
+            .wrap(crate::middleware::permission::PermissionMiddleware)
             .wrap(JwtMiddleware)
             .route("", web::get().to(handler::get_all))
             .route("/{id}", web::get().to(handler::get_by_id)),
@@ -28,6 +29,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     // ----------------------------------------------------------------
     cfg.service(
         web::scope("/api/foundations/{foundation_code}/regulations")
+            .wrap(crate::middleware::permission::PermissionMiddleware)
             .wrap(JwtMiddleware)
             .route("", web::get().to(handler::get_by_foundation_code))
             .route(

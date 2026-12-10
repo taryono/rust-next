@@ -18,6 +18,7 @@ pub struct ServiceContext {
     pub home_foundation_id: i64,
     pub as_foundation_id: Option<i64>,
     pub as_role: Option<String>,
+    pub as_role_id: Option<i64>,
 }
 
 impl From<Claims> for ServiceContext {
@@ -26,7 +27,7 @@ impl From<Claims> for ServiceContext {
             user_id: claims.user_id,
             foundation_id: claims.foundation_id,
             roles: claims.roles.clone(),
-            permissions: claims.permissions.clone(),
+            permissions: claims.permission_codes(),
             can_cross_foundation: claims.can_cross_foundation,
             home_foundation_id: if claims.home_foundation_id != 0 {
                 claims.home_foundation_id
@@ -35,6 +36,7 @@ impl From<Claims> for ServiceContext {
             },
             as_foundation_id: claims.as_foundation_id,
             as_role: claims.as_role.clone(),
+            as_role_id: claims.as_role_id,
         }
     }
 }

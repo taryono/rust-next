@@ -234,18 +234,41 @@ impl MenuService {
         foundation_id: i64,
         permission_codes: &[String],
         context: Option<&str>,
+        as_role_id: Option<i64>,
     ) -> Result<Vec<Box<MenuTree>>, AppError> {
-        // ✅ konsisten pakai AppError
-        let user_role_ids = self.get_user_role_ids(user_id).await?;
+        // Saat login-as role, pembatasan menu berbasis role harus
+        // memakai role yang sedang dipakai, bukan role asli user.
+        let user_role_ids = match as_role_id {
+            Some(role_id) => vec![role_id],
+            None => self.get_user_role_ids(user_id).await?,
+        };
         // Izin TIDAK diturunkan ulang di sini: kode izin yang dipakai
         // adalah hasil resolve_user_permissions saat login (klaim JWT),
         // sehingga menu yang tampil selalu konsisten dengan token.
         // (Sebelumnya service ini menurunkan izin sendiri dari
         // role_permissions tanpa scope yayasan dan tanpa izin langsung,
         // sehingga menu bisa berbeda dari klaim JWT.)
-        let flat_menus = self
+        let mut flat_menus = self
             .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id, context)
             .await?;
+
+        // Struktur menu yayasan utama (1) menjadi template untuk
+        // yayasan lain: menu yayasan ini digabung dengan template,
+        // menu sendiri menang bila key sama. Keduanya tetap terfilter
+        // role/permission sesi ini, jadi menu yang tampil mengikuti
+        // yayasan + role terpilih.
+        if foundation_id != 1 {
+            let template = self
+                .get_filtered_flat_menus(&user_role_ids, permission_codes, 1, context)
+                .await?;
+            let own_keys: std::collections::HashSet<String> =
+                flat_menus.iter().map(|m| m.key.clone()).collect();
+            for menu in template {
+                if !own_keys.contains(menu.key.as_str()) {
+                    flat_menus.push(menu);
+                }
+            }
+        }
 
         Ok(Self::build_menu_tree(&flat_menus, None))
     }
@@ -307,8 +330,8 @@ impl MenuService {
 
         // Petakan permission_id -> code untuk izin milik yayasan user,
         // lalu cocokkan dengan kode izin dari klaim JWT.
+        // Katalog permission global (code unik), tanpa filter yayasan.
         let perm_code_by_id: std::collections::HashMap<i64, String> = permissions::Entity::find()
-            .filter(permissions::Column::FoundationId.eq(foundation_id))
             .filter(permissions::Column::DeletedAt.is_null())
             .all(self.repository.conn())
             .await

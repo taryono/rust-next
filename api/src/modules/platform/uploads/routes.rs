@@ -12,6 +12,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 
     cfg.service(
         web::scope("/api/uploads")
+            .wrap(crate::middleware::permission::PermissionMiddleware)
             .wrap(JwtMiddleware)
             .app_data(web::PayloadConfig::new(payload_limit))
             .route("/init", web::post().to(handler::init))
@@ -23,6 +24,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     )
     .service(
         web::scope("/api/files")
+            .wrap(crate::middleware::permission::PermissionMiddleware)
             .wrap(JwtMiddleware)
             .route("/{path:.*}", web::get().to(handler::download)),
     );

@@ -7,6 +7,7 @@ use actix_web::web;
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/units")
+            .wrap(crate::middleware::permission::PermissionMiddleware)
             .wrap(JwtMiddleware)
             .route("/options", web::get().to(handler::get_options)) // ← harus duluan
             .route("", web::post().to(handler::create))

@@ -233,10 +233,7 @@ impl PermissionService {
                 ))
                 .eq(foundation_id)),
             )
-            .and_where(
-                Expr::col((permissions::Entity, permissions::Column::FoundationId))
-                    .eq(foundation_id),
-            );
+;
         let builder = db.get_database_backend();
         let statement = builder.build(&query);
 
@@ -293,10 +290,7 @@ impl PermissionService {
                 ))
                 .eq(foundation_id)),
             )
-            .and_where(
-                Expr::col((permissions::Entity, permissions::Column::FoundationId))
-                    .eq(foundation_id),
-            );
+;
         let builder = db.get_database_backend();
         let statement = builder.build(&query);
         let results = PermCode::find_by_statement(statement).all(db).await?;
@@ -317,7 +311,7 @@ impl PermissionService {
             )
             .filter(user_permissions::Column::UserId.eq(user_id))
             .filter(user_permissions::Column::DeletedAt.is_null())
-            .filter(permissions::Column::FoundationId.eq(foundation_id))
+            // katalog permission global: tanpa filter foundation_id
             .filter(permissions::Column::DeletedAt.is_null())
             .all(db)
             .await?;

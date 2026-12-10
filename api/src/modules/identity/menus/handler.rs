@@ -169,6 +169,7 @@ pub async fn get_my_menus(
             },
             &ctx.permissions,
             query.context.as_deref(),
+            ctx.as_role_id,
         )
         .await?;
 
