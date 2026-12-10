@@ -139,7 +139,7 @@ export default function UnitTypes() {
                   {viewMode === 'grid' && (
                       <div className="card-body">
                         <div className="row row-cards">
-                          {unit_types.map((unit, index) => (
+                          {unit_types.map((unit_type, index) => (
                             <div key={unit_type.id} className="col-md-6 col-lg-4">
                               <div className="card card-sm">
                                 <div className="card-body">
@@ -172,7 +172,7 @@ export default function UnitTypes() {
                             </tr>
                           </thead>
                           <tbody>
-                            {unit_types.map((unit, index) => (
+                            {unit_types.map((unit_type, index) => (
                               <tr key={unit_type.id}>
                                 <td className="text-secondary">{unit_type.code}</td>
                                 <td>

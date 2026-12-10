@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { api } from '@/lib/api';
 import { alertSuccess, alertError } from '@/lib/alert';
 import FormSection from '@/components/ui/FormSection';
+import useAuthStore from '@/store/authStore';
 
 const FORM_DEFAULTS = {
   name: '',
@@ -27,6 +28,7 @@ const FormInput = ({ label, error, children, required = false }) => (
 export default function AddUnitTypeModal({ data, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const isEdit = !!data;
+  const user = useAuthStore((state) => state.user);
 
   const {
     register,
@@ -48,6 +50,11 @@ export default function AddUnitTypeModal({ data, onClose, onSuccess }) {
 
   const preparePayload = (formData) => {
     const payload = { ...formData };
+
+    // Multi-tenant: setiap CRUD wajib mengirim foundation_id.
+    // Create memakai yayasan user yang login; update memakai
+    // yayasan pemilik data tersebut.
+    payload.foundation_id = data?.foundation_id ?? user?.foundation_id ?? 1;
 
     // Field opsional → null jika kosong
     ['code', 'description'].forEach((key) => {

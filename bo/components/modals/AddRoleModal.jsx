@@ -5,8 +5,8 @@ import { Modal } from 'react-bootstrap';
 import useAuthStore from '@/store/authStore';
 import { api } from '@/lib/api';
 
-export default function AddRoleModal({ data, onClose }) {
-    const { updateUser } = useAuthStore();
+export default function AddRoleModal({ data, onClose, onSuccess }) {
+    const user = useAuthStore((state) => state.user);
     const [imagePreview, setImagePreview] = useState(null);
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
@@ -42,17 +42,26 @@ export default function AddRoleModal({ data, onClose }) {
 
         setLoading(true);
         try {
-            const formData = new FormData();
-            Object.keys(form).forEach(key => { 
-                formData.append(key, form[key]);
-            });
-
-            const res = await api.createRole(formData);
-            const role = await res.json(); 
+            // Multi-tenant: create wajib mengirim foundation_id
+            // (yayasan user yang login).
+            const payload = {
+                name: form.name,
+                description: form.description || null,
+            };
+            const res = data
+                ? await api.updateRole(data.id, payload)
+                : await api.createRole({
+                      foundation_id: user?.foundation_id ?? 1,
+                      ...payload,
+                  });
+            onSuccess?.(res);
             onClose();
         } catch (err) {
             console.error(err);
-            alert('Gagal menambahkan Role: ' + (err.message || 'Unknown error'));
+            alert(
+                `Gagal ${data ? 'mengupdate' : 'menambahkan'} Role: ` +
+                    (err.response?.data?.message || err.message || 'Unknown error')
+            );
         } finally {
             setLoading(false);
         }

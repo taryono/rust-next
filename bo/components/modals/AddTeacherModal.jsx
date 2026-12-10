@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { api } from '@/lib/api';
 import { alertSuccess, alertError } from '@/lib/alert';
 import FormSection from '@/components/ui/FormSection';
+import useAuthStore from '@/store/authStore';
 
 // =====================================================
 // CONSTANTS
@@ -62,6 +63,7 @@ export default function AddTeacherModal({ data, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [unitOptions, setUnitOptions] = useState([]);
   const isEdit = !!data;
+  const user = useAuthStore((state) => state.user);
 
   const {
     register,
@@ -128,6 +130,11 @@ export default function AddTeacherModal({ data, onClose, onSuccess }) {
 
   const preparePayload = (formData) => {
     const payload = { ...formData };
+
+    // Multi-tenant: setiap CRUD wajib mengirim foundation_id.
+    // Create memakai yayasan user yang login; update memakai
+    // yayasan pemilik data tersebut.
+    payload.foundation_id = data?.foundation_id ?? user?.foundation_id ?? 1;
 
     // Convert empty strings to null for optional fields
     const optionalFields = ['code', 'teacher_type', 'unit_id', 'address', 'description', 'city', 'province', 'phone', 'email'];

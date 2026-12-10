@@ -22,6 +22,7 @@ export default function Permissions() {
     goToPage,
     changePerPage,
     updateFilters,
+    refresh,
   } = usePagination(api.getPermissions);
  
   const [searchQuery, setSearchQuery] = useState('');
@@ -113,7 +114,7 @@ export default function Permissions() {
                 
                 <AddButton 
                     title="Add new permission" 
-                    onClick={() => openModal('add-permission', null)}
+                    onClick={() => openModal('add-permission', null, refresh)}
                   />
               </div>
             </div>
