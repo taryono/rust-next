@@ -38,13 +38,13 @@ async fn main() -> std::io::Result<()> {
     // Sinkronisasi skema dari entity (SeaORM schema-sync): membuat tabel,
     // kolom, unique key, dan foreign key yang belum ada. Non-destruktif:
     // tidak pernah DROP/ALTER yang sudah ada. Matikan dengan SCHEMA_SYNC=false.
-    if env::var("SCHEMA_SYNC").unwrap_or_else(|_| "true".to_string()) == "true" {
-        let conn = db.get_connection();
-        match conn.get_schema_registry("entity::*").sync(conn).await {
-            Ok(()) => log::info!("Schema sync selesai"),
-            Err(err) => log::error!("Schema sync gagal (API tetap jalan): {err}"),
-        }
-    }
+    // if env::var("SCHEMA_SYNC").unwrap_or_else(|_| "true".to_string()) == "true" {
+    //     let conn = db.get_connection();
+    //     match conn.get_schema_registry("entity::*").sync(conn).await {
+    //         Ok(()) => log::info!("Schema sync selesai"),
+    //         Err(err) => log::error!("Schema sync gagal (API tetap jalan): {err}"),
+    //     }
+    // }
 
     let host = env::var("SERVER_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
     let port = env::var("SERVER_PORT").unwrap_or_else(|_| "8080".to_string());
