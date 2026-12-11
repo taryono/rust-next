@@ -424,3 +424,49 @@ CREATE TABLE IF NOT EXISTS `notification_type_settings` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_type_setting` (`foundation_id`, `channel`, `type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================================================
+-- report_widgets + widget_roles/widget_permissions: grafik reporting,
+-- tampil dibatasi role/permission (kosong = semua). calendar_events:
+-- event kalender sekolah untuk FullCalendar. Ditambahkan 2026-12-11.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS `report_widgets` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `foundation_id` bigint NOT NULL DEFAULT 1,
+  `key` varchar(100) NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `chart_type` varchar(20) NOT NULL DEFAULT 'bar',
+  `sort_order` int NOT NULL DEFAULT 0,
+  `is_active` tinyint NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_widget_key` (`foundation_id`, `key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `widget_roles` (
+  `widget_id` bigint NOT NULL, `role_id` bigint NOT NULL,
+  PRIMARY KEY (`widget_id`, `role_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `widget_permissions` (
+  `widget_id` bigint NOT NULL, `permission_id` bigint NOT NULL,
+  PRIMARY KEY (`widget_id`, `permission_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `calendar_events` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `foundation_id` bigint NOT NULL DEFAULT 1,
+  `unit_id` bigint DEFAULT NULL,
+  `title` varchar(255) NOT NULL,
+  `description` text,
+  `start_at` timestamp NOT NULL,
+  `end_at` timestamp NULL DEFAULT NULL,
+  `all_day` tinyint NOT NULL DEFAULT 0,
+  `category` varchar(50) NOT NULL DEFAULT 'kegiatan',
+  `color` varchar(20) DEFAULT NULL,
+  `created_by` bigint DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_calendar_range` (`foundation_id`, `start_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

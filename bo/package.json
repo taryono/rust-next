@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@fullcalendar/react": "^7.1.5",
     "@popperjs/core": "^2.11.8",
     "@sekolah/auth": "*",
     "@sekolah/dashboard": "*",
@@ -16,6 +17,7 @@
     "@tabler/core": "^1.4.0",
     "@tabler/icons-react": "^3.36.1",
     "@tabler/icons-webfont": "^3.37.1",
+    "apexcharts": "^8.10.0",
     "axios": "^1.13.2",
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.1",
@@ -24,6 +26,7 @@
     "js-cookie": "^3.0.5",
     "next": "^16.1.6",
     "react": "19.2.3",
+    "react-apexcharts": "^2.2.1",
     "react-bootstrap": "^2.10.10",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.71.1",

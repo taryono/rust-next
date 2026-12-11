@@ -182,7 +182,15 @@ INSERT INTO `permissions` (`foundation_id`, `code`, `name`) VALUES
   (1, 'notifications.view', 'Lihat Log Notifikasi'),
   (1, 'notifications.create', 'Kirim Email/WhatsApp'),
   (1, 'notifications.update', 'Ubah Notifikasi'),
-  (1, 'notifications.delete', 'Hapus Notifikasi')
+  (1, 'notifications.delete', 'Hapus Notifikasi'),
+  (1, 'reports.view', 'Lihat Reporting Grafik'),
+  (1, 'reports.create', 'Tambah Widget Grafik'),
+  (1, 'reports.update', 'Ubah Widget Grafik'),
+  (1, 'reports.delete', 'Hapus Widget Grafik'),
+  (1, 'calendar.view', 'Lihat Kalender Event'),
+  (1, 'calendar.create', 'Tambah Event Kalender'),
+  (1, 'calendar.update', 'Ubah Event Kalender'),
+  (1, 'calendar.delete', 'Hapus Event Kalender')
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
 -- Menu hanya tampil untuk role yang memiliki permission terkait.
@@ -212,6 +220,10 @@ INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'notification_logs' AND p.`code` = 'notifications.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'notification_templates' AND p.`code` = 'notifications.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'notification_type_settings' AND p.`code` = 'notifications.view';
+
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'reports' AND p.`code` = 'reports.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'report_widgets' AND p.`code` = 'reports.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'calendar' AND p.`code` = 'calendar.view';
 
 -- Role pengelola yayasan utama + grant seluruh katalog (scope global).
 INSERT INTO `roles` (`foundation_id`, `code`, `name`, `description`) VALUES

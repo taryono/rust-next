@@ -74,6 +74,8 @@ pub fn init_app(db: Database) -> Result<web::Data<AppState>, Box<dyn std::error:
         crate::modules::platform::uploads::init_service(file_storage.clone());
     let notification_service =
         crate::modules::platform::notifications::init_service(db.clone(), config.clone());
+    let report_service = crate::modules::platform::reports::init_service(db.clone());
+    let calendar_service = crate::modules::platform::calendar::init_service(db.clone());
 
     // ✨ Membuat instance AppState sesuai urutan parameter
     Ok(web::Data::new(AppState::new(
@@ -131,5 +133,7 @@ pub fn init_app(db: Database) -> Result<web::Data<AppState>, Box<dyn std::error:
         file_storage,
         upload_service,
         notification_service,
+        report_service,
+        calendar_service,
     )))
 }

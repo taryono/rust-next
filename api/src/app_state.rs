@@ -48,7 +48,9 @@ use crate::modules::platform::foundation_regulations::FoundationRegulationServic
 use crate::modules::platform::foundation_types::FoundationTypeService;
 use crate::modules::platform::foundations::FoundationService;
 use crate::modules::platform::settings::SettingService;
+use crate::modules::platform::calendar::CalendarService;
 use crate::modules::platform::notifications::NotificationService;
+use crate::modules::platform::reports::ReportService;
 use crate::modules::platform::uploads::UploadService;
 use crate::storage::FileStorage;
 use crate::modules::student::guardians::GuardianService;
@@ -120,6 +122,8 @@ pub struct AppState {
     pub file_storage: Arc<FileStorage>,
     pub upload_service: Arc<UploadService>,
     pub notification_service: Arc<NotificationService>,
+    pub report_service: Arc<ReportService>,
+    pub calendar_service: Arc<CalendarService>,
 }
 
 impl AppState {
@@ -178,6 +182,8 @@ impl AppState {
         file_storage: FileStorage,
         upload_service: UploadService,
         notification_service: NotificationService,
+        report_service: ReportService,
+        calendar_service: CalendarService,
     ) -> Self {
         Self {
             config,
@@ -235,6 +241,8 @@ impl AppState {
             file_storage: Arc::new(file_storage),
             upload_service: Arc::new(upload_service),
             notification_service: Arc::new(notification_service),
+            report_service: Arc::new(report_service),
+            calendar_service: Arc::new(calendar_service),
         }
     }
 }

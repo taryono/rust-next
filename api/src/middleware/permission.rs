@@ -69,6 +69,8 @@ const RESOURCE_MAP: &[(&str, &str)] = &[
     ("/api/courses", "courses"),
     ("/api/sports", "sports"),
     ("/api/notifications", "notifications"),
+    ("/api/reports", "reports"),
+    ("/api/calendar", "calendar"),
 ];
 
 fn required_permission(path: &str, method: &Method) -> Option<String> {

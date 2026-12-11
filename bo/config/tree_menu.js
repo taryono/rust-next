@@ -128,6 +128,27 @@ const treeMenuConfig = [
       { key: 'notification_templates', label: 'Template Notifikasi', icon: 'ti ti-template', href: '/dashboard/notifications/templates' },
       { key: 'notification_type_settings', label: 'Kelola Jenis Pengiriman', icon: 'ti ti-adjustments', href: '/dashboard/notifications/type-settings' },
     ],
+  },
+  {
+    key: 'reports',
+    label: 'Reporting',
+    icon: 'ti ti-chart-bar',
+    menuContext: 'system_owner',
+    href: '/dashboard/reports',
+  },
+  {
+    key: 'report_widgets',
+    label: 'Kelola Grafik',
+    icon: 'ti ti-adjustments-horizontal',
+    menuContext: 'system_owner',
+    href: '/dashboard/reports/widgets',
+  },
+  {
+    key: 'calendar',
+    label: 'Kalender Event',
+    icon: 'ti ti-calendar-event',
+    menuContext: 'system_owner',
+    href: '/dashboard/calendar',
   }
 ];
 export default treeMenuConfig;
