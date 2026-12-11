@@ -72,12 +72,13 @@ impl MenuService {
         Ok(MenuResponse::from(created))
     }
 
-    pub async fn get_by_id(&self, id: i64) -> Result<MenuDetailResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<MenuDetailResponse, AppError> {
         let menu = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Menu not found".to_string()))?;
+        ctx.ensure_foundation_access(menu.foundation_id, "Menu not found")?;
         let (role_ids, permission_ids) = self.repository.find_access(id).await?;
         Ok(MenuDetailResponse {
             menu: MenuResponse::from(menu),
@@ -109,6 +110,7 @@ impl MenuService {
 
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateMenuRequest,
     ) -> Result<MenuResponse, AppError> {
@@ -121,6 +123,7 @@ impl MenuService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Menu not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Menu not found")?;
 
         // Cek duplikat label jika label berubah
         if let Some(ref label) = request.label {
@@ -190,11 +193,12 @@ impl MenuService {
         Ok(MenuResponse::from(updated))
     }
 
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
-        self.repository
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Menu not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Menu not found")?;
 
         if self.repository.count_children(id).await? > 0 {
             return Err(AppError::BadRequest(

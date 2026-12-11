@@ -106,12 +106,13 @@ impl AcademicYearService {
     }
 
     /// Get academic year by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<AcademicYearResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<AcademicYearResponse, AppError> {
         let academic_year = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Academic year not found".to_string()))?;
+        ctx.ensure_foundation_access(academic_year.foundation_id, "Academic year not found")?;
 
         Ok(AcademicYearResponse::from(academic_year))
     }
@@ -167,6 +168,7 @@ impl AcademicYearService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Academic year not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Academic year not found")?;
         // Parse dates if provided
         let start_date = match request.start_date.as_ref() {
             Some(date_str) => NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
@@ -256,12 +258,13 @@ impl AcademicYearService {
     }
 
     /// Delete academic year
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Academic year not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Academic year not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

@@ -14,8 +14,13 @@
 // - GET /api/menus/my-menus (sidebar) selalu boleh untuk user login.
 // - GET /api/foundations & GET /api/roles untuk yang boleh lintas
 //   yayasan (kebutuhan dropdown yayasan/login-as di frontend).
-// - Endpoint di luar peta resource (auth, uploads, files) tidak
-//   dibatasi di sini.
+// - Endpoint di luar peta resource (auth) tidak dibatasi di sini.
+// - Uploads/files ikut peta resource "uploads": GET status/unduh =
+//   uploads.view, POST init/complete/sync-local = uploads.create,
+//   PUT chunk = uploads.update, DELETE cancel = uploads.delete.
+//   Sebelumnya endpoint ini bebas untuk user login mana pun, termasuk
+//   sync-local yang memindah+menghapus file lokal dan unduh file
+//   hanya bermodal tahu path.
 use crate::utils::jwt::Claims;
 use actix_web::{
     body::EitherBody,
@@ -71,6 +76,8 @@ const RESOURCE_MAP: &[(&str, &str)] = &[
     ("/api/notifications", "notifications"),
     ("/api/reports", "reports"),
     ("/api/calendar", "calendar"),
+    ("/api/uploads", "uploads"),
+    ("/api/files", "uploads"),
 ];
 
 fn required_permission(path: &str, method: &Method) -> Option<String> {
@@ -158,5 +165,45 @@ where
         }
         let fut = self.service.call(req);
         Box::pin(async move { fut.await.map(|res| res.map_into_left_body()) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::required_permission;
+    use actix_web::http::Method;
+
+    #[test]
+    fn uploads_and_files_require_uploads_permission() {
+        assert_eq!(
+            required_permission("/api/uploads/status", &Method::GET).as_deref(),
+            Some("uploads.view")
+        );
+        assert_eq!(
+            required_permission("/api/files/uploads/users/foto.jpg", &Method::GET).as_deref(),
+            Some("uploads.view")
+        );
+        assert_eq!(
+            required_permission("/api/uploads/init", &Method::POST).as_deref(),
+            Some("uploads.create")
+        );
+        assert_eq!(
+            required_permission("/api/uploads/sync-local", &Method::POST).as_deref(),
+            Some("uploads.create")
+        );
+        assert_eq!(
+            required_permission("/api/uploads/abc/chunk/0", &Method::PUT).as_deref(),
+            Some("uploads.update")
+        );
+        assert_eq!(
+            required_permission("/api/uploads/abc", &Method::DELETE).as_deref(),
+            Some("uploads.delete")
+        );
+    }
+
+    #[test]
+    fn my_menus_stays_open_and_auth_unmapped() {
+        assert_eq!(required_permission("/api/menus/my-menus", &Method::GET), None);
+        assert_eq!(required_permission("/api/auth/login", &Method::POST), None);
     }
 }

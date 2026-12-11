@@ -57,12 +57,13 @@ impl PaymentService {
     }
 
     /// Get student by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<PaymentResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<PaymentResponse, AppError> {
         let student = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Payment not found".to_string()))?;
+        ctx.ensure_foundation_access(student.foundation_id, "Payment not found")?;
 
         Ok(PaymentResponse::from(student))
     }
@@ -109,6 +110,7 @@ impl PaymentService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Payment not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Payment not found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -142,12 +144,13 @@ impl PaymentService {
     }
 
     /// Delete student
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Payment not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Payment not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related payments

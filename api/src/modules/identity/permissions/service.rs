@@ -66,12 +66,13 @@ impl PermissionService {
     }
 
     /// Get permission by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<PermissionResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<PermissionResponse, AppError> {
         let permission = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Permission not found".to_string()))?;
+        ctx.ensure_foundation_access(permission.foundation_id, "Permission not found")?;
 
         Ok(PermissionResponse::from(permission))
     }
@@ -118,6 +119,7 @@ impl PermissionService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Permission not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Permission not found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -151,12 +153,13 @@ impl PermissionService {
     }
 
     /// Delete permission
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Permission not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Permission not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

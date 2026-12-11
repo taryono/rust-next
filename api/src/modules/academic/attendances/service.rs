@@ -60,12 +60,13 @@ impl AttendanceService {
     }
 
     /// Get attendance by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<AttendanceResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<AttendanceResponse, AppError> {
         let attendance = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Attendance not found".to_string()))?;
+        ctx.ensure_foundation_access(attendance.foundation_id, "Attendance not found")?;
 
         Ok(AttendanceResponse::from(attendance))
     }
@@ -112,6 +113,7 @@ impl AttendanceService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Attendance not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Attendance not found")?;
 
         // Langsung gunakan let biasa
         let date = request.date;
@@ -152,12 +154,13 @@ impl AttendanceService {
     }
 
     /// Delete attendance
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Attendance not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Attendance not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

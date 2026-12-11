@@ -190,7 +190,11 @@ INSERT INTO `permissions` (`foundation_id`, `code`, `name`) VALUES
   (1, 'calendar.view', 'Lihat Kalender Event'),
   (1, 'calendar.create', 'Tambah Event Kalender'),
   (1, 'calendar.update', 'Ubah Event Kalender'),
-  (1, 'calendar.delete', 'Hapus Event Kalender')
+  (1, 'calendar.delete', 'Hapus Event Kalender'),
+  (1, 'uploads.view', 'Lihat Status Penyimpanan & Unduh File'),
+  (1, 'uploads.create', 'Upload File & Sinkronisasi Lokal ke SFTP'),
+  (1, 'uploads.update', 'Kirim Chunk Upload'),
+  (1, 'uploads.delete', 'Batalkan Sesi Upload')
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
 -- Menu hanya tampil untuk role yang memiliki permission terkait.

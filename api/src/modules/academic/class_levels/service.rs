@@ -61,12 +61,13 @@ impl ClassLevelService {
     }
 
     /// Get class_level by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<ClassLevelResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<ClassLevelResponse, AppError> {
         let class_level = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Class Levelnot found".to_string()))?;
+        ctx.ensure_foundation_access(class_level.foundation_id, "Class Levelnot found")?;
 
         Ok(ClassLevelResponse::from(class_level))
     }
@@ -113,6 +114,7 @@ impl ClassLevelService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Class Levelnot found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Class Levelnot found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -146,12 +148,13 @@ impl ClassLevelService {
     }
 
     /// Delete class_level
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Class Levelnot found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Class Levelnot found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

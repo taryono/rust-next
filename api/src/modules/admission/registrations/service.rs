@@ -57,12 +57,13 @@ impl RegistrationService {
     }
 
     /// Get registration by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<RegistrationResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<RegistrationResponse, AppError> {
         let registration = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Registration not found".to_string()))?;
+        ctx.ensure_foundation_access(registration.foundation_id, "Registration not found")?;
 
         Ok(RegistrationResponse::from(registration))
     }
@@ -104,10 +105,11 @@ impl RegistrationService {
             .validate()
             .map_err(|e| AppError::validation(e.to_string()))?;
 
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Registration not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Registration not found")?;
 
         let mut active_model = registrations::ActiveModel {
             id: Set(id),
@@ -133,11 +135,12 @@ impl RegistrationService {
     }
 
     /// Delete registration
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
-        self.repository
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Registration not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Registration not found")?;
 
         self.repository.delete(id).await
     }

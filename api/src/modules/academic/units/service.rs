@@ -57,12 +57,13 @@ impl UnitService {
     }
 
     /// Get unit by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<UnitResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<UnitResponse, AppError> {
         let unit = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Unit not found".to_string()))?;
+        ctx.ensure_foundation_access(unit.foundation_id, "Unit not found")?;
 
         Ok(UnitResponse::from(unit))
     }
@@ -108,6 +109,7 @@ impl UnitService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Unit not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Unit not found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -150,12 +152,13 @@ impl UnitService {
     }
 
     /// Delete unit
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Unit not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Unit not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related units

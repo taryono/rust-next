@@ -60,12 +60,13 @@ impl RoleService {
     }
 
     /// Get role by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<RoleResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<RoleResponse, AppError> {
         let role = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Role not found".to_string()))?;
+        ctx.ensure_foundation_access(role.foundation_id, "Role not found")?;
 
         Ok(RoleResponse::from(role))
     }
@@ -111,6 +112,7 @@ impl RoleService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Role not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Role not found")?;
         let name = request.name;
         // Business rule: check duplicate name if changing
         if name != existing.name {
@@ -142,11 +144,13 @@ impl RoleService {
 
     /// Delete role
     /// Permission yang saat ini dimiliki role.
-    pub async fn get_permissions(&self, role_id: i64) -> Result<RolePermissionsResponse, AppError> {
-        self.repository
+    pub async fn get_permissions(&self, ctx: &ServiceContext, role_id: i64) -> Result<RolePermissionsResponse, AppError> {
+        let role = self
+            .repository
             .find_by_id(role_id)
             .await?
             .ok_or_else(|| AppError::NotFoundError("Role not found".to_string()))?;
+        ctx.ensure_foundation_access(role.foundation_id, "Role not found")?;
         let permission_ids = self.repository.find_permission_ids(role_id).await?;
         Ok(RolePermissionsResponse {
             role_id,
@@ -157,6 +161,7 @@ impl RoleService {
     /// Ganti seluruh permission role (dipakai halaman Role Permissions).
     pub async fn update_permissions(
         &self,
+        ctx: &ServiceContext,
         role_id: i64,
         request: UpdateRolePermissionsRequest,
     ) -> Result<RolePermissionsResponse, AppError> {
@@ -165,6 +170,7 @@ impl RoleService {
             .find_by_id(role_id)
             .await?
             .ok_or_else(|| AppError::NotFoundError("Role not found".to_string()))?;
+        ctx.ensure_foundation_access(role.foundation_id, "Role not found")?;
 
         let mut permission_ids = request.permission_ids;
         permission_ids.sort_unstable();
@@ -189,12 +195,13 @@ impl RoleService {
         })
     }
 
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Role not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Role not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related roles

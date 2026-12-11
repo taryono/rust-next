@@ -50,8 +50,13 @@ impl BoardingSchoolRepository {
     pub async fn find_all(
         &self,
         params: &PaginationParams,
+        foundation_id: i64,
     ) -> Result<(Vec<boarding_schools::Model>, u64), AppError> {
         let mut query = BoardingSchool::find();
+        // Scope yayasan efektif dari JWT (0 = semua yayasan).
+        if foundation_id != 0 {
+            query = query.filter(boarding_schools::Column::FoundationId.eq(foundation_id));
+        }
         // Pencarian global (GlobalSearch)
         let db_name = self.db.get_db_name()?;
         query = GlobalSearch::apply_from_entity::<BoardingSchool>(

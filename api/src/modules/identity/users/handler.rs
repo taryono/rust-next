@@ -116,9 +116,10 @@ pub async fn create(
 )]
 pub async fn get_by_id(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
-    let user = app_state.user_service.get_by_id(path.into_inner()).await?;
+    let user = app_state.user_service.get_by_id(&ctx, path.into_inner()).await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(user)))
 }
 
@@ -137,7 +138,7 @@ pub async fn get_current_user(
     app_state: web::Data<AppState>,
     ctx: ServiceContext, // ✅ Pakai ServiceContext, bukan manual Claims
 ) -> Result<HttpResponse, AppError> {
-    let user = app_state.user_service.get_by_id(ctx.user_id).await?;
+    let user = app_state.user_service.get_by_id(&ctx, ctx.user_id).await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(user)))
 }
 
@@ -163,7 +164,7 @@ pub async fn update(
 
     let user = app_state
         .user_service
-        .update(ctx.user_id, body.into_inner())
+        .update(&ctx, ctx.user_id, body.into_inner())
         .await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success(user)))
@@ -211,11 +212,12 @@ pub async fn change_password(
 )]
 pub async fn delete_user(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
     app_state
         .user_service
-        .soft_delete(path.into_inner())
+        .soft_delete(&ctx, path.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success("User deleted successfully")))
 }
@@ -234,10 +236,11 @@ pub async fn delete_user(
 )]
 pub async fn restore_user(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
     // ✅ Return UserResponse yang di-restore, bukan diabaikan
-    let user = app_state.user_service.restore(path.into_inner()).await?;
+    let user = app_state.user_service.restore(&ctx, path.into_inner()).await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(user)))
 }
 
@@ -255,9 +258,10 @@ pub async fn restore_user(
 )]
 pub async fn force_delete_user(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
-    app_state.user_service.delete(path.into_inner()).await?;
+    app_state.user_service.delete(&ctx, path.into_inner()).await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success("User permanently deleted")))
 }
 
@@ -279,11 +283,12 @@ pub async fn force_delete_user(
 )]
 pub async fn get_user_with_roles(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
     let user = app_state
         .user_service
-        .get_with_roles(path.into_inner())
+        .get_with_roles(&ctx, path.into_inner())
         .await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success(user)))
@@ -305,6 +310,7 @@ pub async fn get_user_with_roles(
 )]
 pub async fn assign_role(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<i64>,
     body: web::Json<AssignRoleRequest>,
 ) -> Result<HttpResponse, AppError> {
@@ -312,7 +318,7 @@ pub async fn assign_role(
 
     app_state
         .user_service
-        .assign_role(user_id, body.role_id)
+        .assign_role(&ctx, user_id, body.role_id)
         .await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success("Role assigned successfully")))
@@ -335,11 +341,12 @@ pub async fn assign_role(
 )]
 pub async fn remove_role(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<(i64, i64)>,
 ) -> Result<HttpResponse, AppError> {
     let (user_id, role_id) = path.into_inner();
 
-    app_state.user_service.remove_role(user_id, role_id).await?;
+    app_state.user_service.remove_role(&ctx, user_id, role_id).await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success("Role removed successfully")))
 }
@@ -359,6 +366,7 @@ pub async fn remove_role(
 )]
 pub async fn sync_roles(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     path: web::Path<i64>,
     body: web::Json<SyncRolesRequest>,
 ) -> Result<HttpResponse, AppError> {
@@ -366,7 +374,7 @@ pub async fn sync_roles(
 
     app_state
         .user_service
-        .sync_roles(user_id, body.into_inner().role_ids)
+        .sync_roles(&ctx, user_id, body.into_inner().role_ids)
         .await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success("Roles synced successfully")))
@@ -414,7 +422,7 @@ pub async fn create_multipart(
 
     let result = app_state
         .user_service
-        .create_from_multipart(user_data)
+        .create_from_multipart(&ctx, user_data)
         .await
         .map_err(|e| {
             cleanup_orphan_image(&app_state, &saved_image_path);

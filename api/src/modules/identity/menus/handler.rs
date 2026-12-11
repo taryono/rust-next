@@ -54,9 +54,10 @@ pub async fn create(
 )]
 pub async fn get_by_id(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
-    let result = app_state.menu_service.get_by_id(id.into_inner()).await?;
+    let result = app_state.menu_service.get_by_id(&ctx, id.into_inner()).await?;
 
     // ✅ konsisten pakai ApiResponse::success
     Ok(HttpResponse::Ok().json(ApiResponse::success(result)))
@@ -110,12 +111,13 @@ pub async fn get_all(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<UpdateMenuRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .menu_service
-        .update(id.into_inner(), request.into_inner())
+        .update(&ctx, id.into_inner(), request.into_inner())
         .await?;
 
     Ok(HttpResponse::Ok().json(ApiResponse::success(result)))
@@ -135,9 +137,10 @@ pub async fn update(
 )]
 pub async fn delete(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
-    app_state.menu_service.delete(id.into_inner()).await?;
+    app_state.menu_service.delete(&ctx, id.into_inner()).await?;
     Ok(HttpResponse::NoContent().finish())
 }
 

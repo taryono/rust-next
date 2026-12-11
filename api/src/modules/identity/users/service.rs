@@ -40,6 +40,20 @@ impl UserService {
         Self { repository }
     }
 
+    /// User yayasan lain tidak boleh diakses lewat id-nya (404).
+    /// Diri sendiri selalu boleh: saat login-as yayasan lain,
+    /// /users/me tetap harus membaca record asal system_owner.
+    fn ensure_user_access(
+        ctx: &ServiceContext,
+        user: &users::Model,
+        allow_self: bool,
+    ) -> Result<(), AppError> {
+        if allow_self && user.id == ctx.user_id {
+            return Ok(());
+        }
+        ctx.ensure_foundation_access(user.foundation_id, "User not found")
+    }
+
     /// Create new user with validation
     pub async fn create(
         &self,
@@ -98,12 +112,13 @@ impl UserService {
     }
 
     /// Get user by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<UserResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<UserResponse, AppError> {
         let user = self
             .repository
             .find_not_deleted(id)
             .await?
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, true)?;
 
         Ok(UserResponse::from(user))
     }
@@ -135,6 +150,7 @@ impl UserService {
     /// Update user information
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         user_id: i64,
         update_data: UpdateUserRequest,
     ) -> Result<UserResponse, AppError> {
@@ -148,6 +164,7 @@ impl UserService {
             .find_not_deleted(user_id)
             .await?
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, true)?;
 
         let mut active_user: users::ActiveModel = user.into_active_model();
 
@@ -226,12 +243,14 @@ impl UserService {
     }
 
     /// Soft delete user
-    pub async fn soft_delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn soft_delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let user = self
+            .repository
             .find_not_deleted(id)
             .await?
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, false)?;
 
         // Business rule: Add constraints here if needed
         // e.g., cannot delete if user has active sessions
@@ -240,12 +259,14 @@ impl UserService {
     }
 
     /// Permanently delete user
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let user = self
+            .repository
             .find_not_deleted(id)
             .await?
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, false)?;
 
         // Business rule: Add constraints here if needed
 
@@ -253,7 +274,14 @@ impl UserService {
     }
 
     /// Restore soft-deleted user
-    pub async fn restore(&self, id: i64) -> Result<UserResponse, AppError> {
+    pub async fn restore(&self, ctx: &ServiceContext, id: i64) -> Result<UserResponse, AppError> {
+        // Guard dulu sebelum restore benar-benar dijalankan.
+        let user = self
+            .repository
+            .find_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, false)?;
         let restored_user = self.repository.restore(id).await?;
         Ok(UserResponse::from(restored_user))
     }
@@ -263,18 +291,24 @@ impl UserService {
     // ========================================================================
 
     /// Assign a role to user
-    pub async fn assign_role(&self, user_id: i64, role_id: i64) -> Result<(), AppError> {
+    pub async fn assign_role(&self, ctx: &ServiceContext, user_id: i64, role_id: i64) -> Result<(), AppError> {
         // Validate user exists
-        self.repository
+        let user = self
+            .repository
             .find_not_deleted(user_id)
             .await?
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, false)?;
 
-        // Validate role exists
-        Roles::find_by_id(role_id)
+        // Validate role exists dan milik yayasan user yang sama,
+        // supaya role yayasan lain tidak bisa ditempelkan.
+        let role = Roles::find_by_id(role_id)
             .one(self.repository.conn())
             .await?
             .ok_or_else(|| AppError::not_found("Role not found".to_string()))?;
+        if user.foundation_id != 0 && role.foundation_id != user.foundation_id {
+            return Err(AppError::not_found("Role not found".to_string()));
+        }
 
         // Check if already assigned
         let existing = RoleUsers::find()
@@ -301,7 +335,14 @@ impl UserService {
     }
 
     /// Remove a role from user
-    pub async fn remove_role(&self, user_id: i64, role_id: i64) -> Result<(), AppError> {
+    pub async fn remove_role(&self, ctx: &ServiceContext, user_id: i64, role_id: i64) -> Result<(), AppError> {
+        let user = self
+            .repository
+            .find_not_deleted(user_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, false)?;
+
         let result = RoleUsers::delete_many()
             .filter(role_users::Column::UserId.eq(user_id))
             .filter(role_users::Column::RoleId.eq(role_id))
@@ -316,19 +357,24 @@ impl UserService {
     }
 
     /// Sync user roles (replace all roles)
-    pub async fn sync_roles(&self, user_id: i64, role_ids: Vec<i64>) -> Result<(), AppError> {
+    pub async fn sync_roles(&self, ctx: &ServiceContext, user_id: i64, role_ids: Vec<i64>) -> Result<(), AppError> {
         // Validate user exists
-        self.repository
+        let user = self
+            .repository
             .find_not_deleted(user_id)
             .await?
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, false)?;
 
-        // Validate all roles exist
+        // Validate all roles exist dan milik yayasan user yang sama
         for role_id in &role_ids {
-            Roles::find_by_id(*role_id)
+            let role = Roles::find_by_id(*role_id)
                 .one(self.repository.conn())
                 .await?
                 .ok_or_else(|| AppError::not_found(format!("Role {} not found", role_id)))?;
+            if user.foundation_id != 0 && role.foundation_id != user.foundation_id {
+                return Err(AppError::not_found(format!("Role {} not found", role_id)));
+            }
         }
 
         // Delete all existing assignments
@@ -358,12 +404,13 @@ impl UserService {
     }
 
     /// Get user with all assigned roles
-    pub async fn get_with_roles(&self, user_id: i64) -> Result<UserResponse, AppError> {
+    pub async fn get_with_roles(&self, ctx: &ServiceContext, user_id: i64) -> Result<UserResponse, AppError> {
         let user = self
             .repository
             .find_not_deleted(user_id)
             .await?
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
+        Self::ensure_user_access(ctx, &user, true)?;
 
         // Load roles via many-to-many relation harus import ModelTrait agar find_related dapat berjalan
         let roles = user.find_related(Roles).all(self.repository.conn()).await?;
@@ -373,6 +420,7 @@ impl UserService {
     // src/modules/users/service.rs
     pub async fn create_from_multipart(
         &self,
+        ctx: &ServiceContext,
         data: CreateUserMultipart,
     ) -> Result<UserResponse, AppError> {
         // Validate email uniqueness
@@ -410,7 +458,7 @@ impl UserService {
                         AppError::BadRequest(format!("Invalid role id: {}", role_name))
                     })?;
 
-                    self.assign_role(user.id, role_id).await?;
+                    self.assign_role(ctx, user.id, role_id).await?;
                 }
             }
         }
@@ -541,7 +589,7 @@ impl UserService {
                         .map_err(|_| AppError::BadRequest(format!("Invalid role id: {r}")))
                 })
                 .collect();
-            self.sync_roles(user_id, role_ids?).await?;
+            self.sync_roles(ctx, user_id, role_ids?).await?;
         }
 
         Ok(UserResponse::from(updated_user))

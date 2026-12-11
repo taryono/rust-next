@@ -6,6 +6,7 @@ use super::dto::{
     BoardingSchoolResponse, CreateBoardingSchoolRequest, UpdateBoardingSchoolRequest,
 };
 use super::repository::BoardingSchoolRepository;
+use crate::context::service_context::ServiceContext;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 use entity::boarding_schools;
@@ -25,6 +26,7 @@ impl BoardingSchoolService {
     /// Create new class with validation
     pub async fn create(
         &self,
+        ctx: &ServiceContext,
         request: CreateBoardingSchoolRequest,
     ) -> Result<BoardingSchoolResponse, AppError> {
         // Validate request
@@ -42,6 +44,7 @@ impl BoardingSchoolService {
         // Parse start_date and end_date to NaiveDate
         // Build entity with parsed dates
         let active_model = boarding_schools::ActiveModel {
+            foundation_id: Set(ctx.foundation_id),
             name: Set(request.name),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -56,12 +59,13 @@ impl BoardingSchoolService {
     }
 
     /// Get class by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<BoardingSchoolResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<BoardingSchoolResponse, AppError> {
         let boarding_schools = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("BoardingSchool not found".to_string()))?;
+        ctx.ensure_foundation_access(boarding_schools.foundation_id, "BoardingSchool not found")?;
 
         Ok(BoardingSchoolResponse::from(boarding_schools))
     }
@@ -69,6 +73,7 @@ impl BoardingSchoolService {
     /// Get all boarding_schools with pagination
     pub async fn get_all(
         &self,
+        ctx: &ServiceContext,
         params: PaginationParams,
     ) -> Result<PaginatedResponse<BoardingSchoolResponse>, AppError> {
         // Validate pagination params
@@ -76,7 +81,7 @@ impl BoardingSchoolService {
             .validate()
             .map_err(|e| AppError::validation(e.to_string()))?;
 
-        let (items, total) = self.repository.find_all(&params).await?;
+        let (items, total) = self.repository.find_all(&params, ctx.foundation_id).await?;
 
         let responses: Vec<BoardingSchoolResponse> = items
             .into_iter()
@@ -94,6 +99,7 @@ impl BoardingSchoolService {
     /// Update class
     pub async fn update(
         &self,
+        ctx: &ServiceContext,
         id: i64,
         request: UpdateBoardingSchoolRequest,
     ) -> Result<BoardingSchoolResponse, AppError> {
@@ -108,6 +114,7 @@ impl BoardingSchoolService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("BoardingSchool not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "BoardingSchool not found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -137,12 +144,14 @@ impl BoardingSchoolService {
     }
 
     /// Delete class
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self
+            .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("BoardingSchool not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "BoardingSchool not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

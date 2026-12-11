@@ -44,9 +44,10 @@ pub async fn create(
 )]
 pub async fn get_by_id(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
-    let result = app_state.book_service.get_by_id(id.into_inner()).await?;
+    let result = app_state.book_service.get_by_id(&ctx, id.into_inner()).await?;
     Ok(HttpResponse::Ok().json(result))
 }
 
@@ -121,8 +122,9 @@ pub async fn update(
 )]
 pub async fn delete(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
-    app_state.book_service.delete(id.into_inner()).await?;
+    app_state.book_service.delete(&ctx, id.into_inner()).await?;
     Ok(HttpResponse::NoContent().finish())
 }

@@ -57,12 +57,13 @@ impl RoomService {
     }
 
     /// Get room by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<RoomResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<RoomResponse, AppError> {
         let room = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Room not found".to_string()))?;
+        ctx.ensure_foundation_access(room.foundation_id, "Room not found")?;
 
         Ok(RoomResponse::from(room))
     }
@@ -108,6 +109,7 @@ impl RoomService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Room not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Room not found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -141,12 +143,13 @@ impl RoomService {
     }
 
     /// Delete room
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Room not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Room not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

@@ -6,6 +6,7 @@ use super::dto::{
     BoardingSchoolResponse, CreateBoardingSchoolRequest, UpdateBoardingSchoolRequest,
 };
 use crate::app_state::AppState;
+use crate::context::service_context::ServiceContext;
 use crate::errors::AppError;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 use actix_web::{web, HttpResponse};
@@ -24,11 +25,12 @@ use actix_web::{web, HttpResponse};
 )]
 pub async fn create(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     request: web::Json<CreateBoardingSchoolRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .boarding_school_service
-        .create(request.into_inner())
+        .create(&ctx, request.into_inner())
         .await?;
     Ok(HttpResponse::Created().json(result))
 }
@@ -48,11 +50,12 @@ pub async fn create(
 )]
 pub async fn get_by_id(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .boarding_school_service
-        .get_by_id(id.into_inner())
+        .get_by_id(&ctx, id.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }
@@ -75,11 +78,12 @@ pub async fn get_by_id(
 )]
 pub async fn get_all(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     query: web::Query<PaginationParams>,
 ) -> Result<HttpResponse, AppError> {
     let params = query.into_inner();
     // Untuk admin (semua foundation)
-    let result = app_state.boarding_school_service.get_all(params).await?;
+    let result = app_state.boarding_school_service.get_all(&ctx, params).await?;
 
     Ok(HttpResponse::Ok().json(result))
 }
@@ -101,12 +105,13 @@ pub async fn get_all(
 )]
 pub async fn update(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
     request: web::Json<UpdateBoardingSchoolRequest>,
 ) -> Result<HttpResponse, AppError> {
     let result = app_state
         .boarding_school_service
-        .update(id.into_inner(), request.into_inner())
+        .update(&ctx, id.into_inner(), request.into_inner())
         .await?;
     Ok(HttpResponse::Ok().json(result))
 }
@@ -126,11 +131,12 @@ pub async fn update(
 )]
 pub async fn delete(
     app_state: web::Data<AppState>,
+    ctx: ServiceContext,
     id: web::Path<i64>,
 ) -> Result<HttpResponse, AppError> {
     app_state
         .boarding_school_service
-        .delete(id.into_inner())
+        .delete(&ctx, id.into_inner())
         .await?;
     Ok(HttpResponse::NoContent().finish())
 }

@@ -67,12 +67,13 @@ impl ApplicantService {
     }
 
     /// Get applicant by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<ApplicantResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<ApplicantResponse, AppError> {
         let applicant = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Applicant not found".to_string()))?;
+        ctx.ensure_foundation_access(applicant.foundation_id, "Applicant not found")?;
 
         Ok(ApplicantResponse::from(applicant))
     }
@@ -117,10 +118,11 @@ impl ApplicantService {
             .map_err(|e| AppError::validation(e.to_string()))?;
 
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Applicant not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Applicant not found")?;
 
         // Build update model
         let mut active_model = applicants::ActiveModel {
@@ -145,12 +147,13 @@ impl ApplicantService {
     }
 
     /// Delete applicant
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Applicant not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Applicant not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

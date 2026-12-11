@@ -68,12 +68,13 @@ impl BookCopyService {
         Ok(BookCopyResponse::from(created))
     }
 
-    pub async fn get_by_id(&self, id: i64) -> Result<BookCopyResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<BookCopyResponse, AppError> {
         let copy = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("BookCopy not found".to_string()))?;
+        ctx.ensure_foundation_access(copy.foundation_id, "BookCopy not found")?;
 
         Ok(BookCopyResponse::from(copy))
     }
@@ -115,6 +116,7 @@ impl BookCopyService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("BookCopy not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "BookCopy not found")?;
 
         // foundation_id record tidak berubah lewat update.
         let foundation_id = existing.foundation_id;
@@ -176,11 +178,12 @@ impl BookCopyService {
         Ok(BookCopyResponse::from(updated))
     }
 
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
-        self.repository
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("BookCopy not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "BookCopy not found")?;
 
         self.repository.delete(id).await
     }

@@ -57,12 +57,13 @@ impl SettingService {
     }
 
     /// Get setting by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<SettingResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<SettingResponse, AppError> {
         let setting = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Setting not found".to_string()))?;
+        ctx.ensure_foundation_access(setting.foundation_id, "Setting not found")?;
 
         Ok(SettingResponse::from(setting))
     }
@@ -109,6 +110,7 @@ impl SettingService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Setting not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Setting not found")?;
         let name = request.name;
         // Business rule: check duplicate name if changing
         if name != existing.name {
@@ -142,12 +144,13 @@ impl SettingService {
     }
 
     /// Delete setting
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Setting not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Setting not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related settings

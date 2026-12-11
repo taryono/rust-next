@@ -69,12 +69,13 @@ impl TeacherService {
     }
 
     /// Get teacher by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<TeacherResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<TeacherResponse, AppError> {
         let teacher = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Teacher not found".to_string()))?;
+        ctx.ensure_foundation_access(teacher.foundation_id, "Teacher not found")?;
 
         Ok(TeacherResponse::from(teacher))
     }
@@ -121,6 +122,7 @@ impl TeacherService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Teacher not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Teacher not found")?;
 
         // Business rule: check duplicate name if changing
         let name = request.name.clone();
@@ -161,12 +163,13 @@ impl TeacherService {
     }
 
     /// Delete teacher
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Teacher not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Teacher not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related teachers

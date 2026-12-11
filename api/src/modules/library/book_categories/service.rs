@@ -57,12 +57,13 @@ impl BookCategoryService {
         Ok(BookCategoryResponse::from(created))
     }
 
-    pub async fn get_by_id(&self, id: i64) -> Result<BookCategoryResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<BookCategoryResponse, AppError> {
         let cat = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Book category not found".to_string()))?;
+        ctx.ensure_foundation_access(cat.foundation_id, "Book category not found")?;
 
         Ok(BookCategoryResponse::from(cat))
     }
@@ -104,6 +105,7 @@ impl BookCategoryService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Book category not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Book category not found")?;
 
         // foundation_id record tidak berubah lewat update.
         let foundation_id = existing.foundation_id;
@@ -151,11 +153,12 @@ impl BookCategoryService {
         Ok(BookCategoryResponse::from(updated))
     }
 
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
-        self.repository
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Book category not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Book category not found")?;
 
         self.repository.delete(id).await
     }

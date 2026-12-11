@@ -70,12 +70,13 @@ impl EmployeeService {
     }
 
     /// Get employee by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<EmployeeResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<EmployeeResponse, AppError> {
         let employee = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Employee not found".to_string()))?;
+        ctx.ensure_foundation_access(employee.foundation_id, "Employee not found")?;
 
         Ok(EmployeeResponse::from(employee))
     }
@@ -122,6 +123,7 @@ impl EmployeeService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Employee not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Employee not found")?;
         let name = request.name.clone();
         // Business rule: check duplicate name if changing
         if name != existing.name {
@@ -158,12 +160,13 @@ impl EmployeeService {
     }
 
     /// Delete employee
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Employee not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Employee not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

@@ -61,12 +61,13 @@ impl DepartmentService {
     }
 
     /// Get department by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<DepartmentResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<DepartmentResponse, AppError> {
         let department = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Department not found".to_string()))?;
+        ctx.ensure_foundation_access(department.foundation_id, "Department not found")?;
 
         Ok(DepartmentResponse::from(department))
     }
@@ -113,6 +114,7 @@ impl DepartmentService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Department not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Department not found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -146,12 +148,13 @@ impl DepartmentService {
     }
 
     /// Delete department
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Department not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Department not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

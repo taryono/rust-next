@@ -1,4 +1,5 @@
 // src/context/service_context.rs
+use crate::errors::AppError;
 use crate::utils::jwt::Claims;
 use actix_web::{
     dev::Payload, error::ErrorUnauthorized, Error, FromRequest, HttpMessage, HttpRequest,
@@ -77,5 +78,63 @@ impl ServiceContext {
     /// Sedang menampilkan data semua yayasan (login-as foundation_id 0).
     pub fn is_all_foundations(&self) -> bool {
         self.foundation_id == 0
+    }
+
+    /// Record yayasan lain tidak boleh diakses lewat id-nya, walau
+    /// daftar/create sudah ter-scope yayasan efektif dari JWT.
+    /// Mode semua yayasan (foundation_id 0) boleh mengakses semuanya.
+    pub fn can_access_foundation(&self, record_foundation_id: i64) -> bool {
+        self.is_all_foundations() || self.foundation_id == record_foundation_id
+    }
+
+    /// Guard akses per record. Sengaja 404 (bukan 403) supaya
+    /// keberadaan record yayasan lain tidak terbocorkan.
+    pub fn ensure_foundation_access(
+        &self,
+        record_foundation_id: i64,
+        not_found_message: &str,
+    ) -> Result<(), AppError> {
+        if self.can_access_foundation(record_foundation_id) {
+            Ok(())
+        } else {
+            Err(AppError::not_found(not_found_message.to_string()))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ctx(foundation_id: i64) -> ServiceContext {
+        ServiceContext {
+            user_id: 1,
+            foundation_id,
+            roles: Vec::new(),
+            permissions: Vec::new(),
+            can_cross_foundation: foundation_id == 0,
+            home_foundation_id: 1,
+            as_foundation_id: None,
+            as_role: None,
+            as_role_id: None,
+        }
+    }
+
+    #[test]
+    fn record_yayasan_sendiri_boleh() {
+        assert!(ctx(2).can_access_foundation(2));
+        assert!(ctx(2).ensure_foundation_access(2, "x").is_ok());
+    }
+
+    #[test]
+    fn record_yayasan_lain_404() {
+        assert!(!ctx(2).can_access_foundation(1));
+        assert!(ctx(2).ensure_foundation_access(1, "x").is_err());
+    }
+
+    #[test]
+    fn mode_semua_yayasan_boleh_semua() {
+        assert!(ctx(0).can_access_foundation(1));
+        assert!(ctx(0).can_access_foundation(2));
     }
 }

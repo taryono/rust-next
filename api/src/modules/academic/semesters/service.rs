@@ -61,12 +61,13 @@ impl SemesterService {
     }
 
     /// Get semester by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<SemesterResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<SemesterResponse, AppError> {
         let semester = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Semester not found".to_string()))?;
+        ctx.ensure_foundation_access(semester.foundation_id, "Semester not found")?;
 
         Ok(SemesterResponse::from(semester))
     }
@@ -113,6 +114,7 @@ impl SemesterService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Semester not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Semester not found")?;
         let name = request.name;
         // Business rule: check duplicate name if changing
         if name != existing.name {
@@ -148,12 +150,13 @@ impl SemesterService {
     }
 
     /// Delete semester
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Semester not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Semester not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters

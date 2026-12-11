@@ -57,12 +57,13 @@ impl ClassService {
     }
 
     /// Get class by ID
-    pub async fn get_by_id(&self, id: i64) -> Result<ClassResponse, AppError> {
+    pub async fn get_by_id(&self, ctx: &ServiceContext, id: i64) -> Result<ClassResponse, AppError> {
         let class = self
             .repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Class not found".to_string()))?;
+        ctx.ensure_foundation_access(class.foundation_id, "Class not found")?;
 
         Ok(ClassResponse::from(class))
     }
@@ -108,6 +109,7 @@ impl ClassService {
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Class not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Class not found")?;
 
         // Business rule: check duplicate name if changing
         if let Some(ref name) = request.name {
@@ -141,12 +143,13 @@ impl ClassService {
     }
 
     /// Delete class
-    pub async fn delete(&self, id: i64) -> Result<(), AppError> {
+    pub async fn delete(&self, ctx: &ServiceContext, id: i64) -> Result<(), AppError> {
         // Check if exists
-        self.repository
+        let existing = self.repository
             .find_by_id(id)
             .await?
             .ok_or_else(|| AppError::not_found("Class not found".to_string()))?;
+        ctx.ensure_foundation_access(existing.foundation_id, "Class not found")?;
 
         // Business rule: Add any deletion constraints here
         // e.g., cannot delete if has related semesters
