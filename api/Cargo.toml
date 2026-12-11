@@ -94,6 +94,8 @@ sea-orm = { workspace = true, features = [
   "macros",
   "with-chrono",          # ← Tambahkan
   "with-uuid",            # ← Tambahkan
+  "schema-sync",
+  "entity-registry",
 ] }
 
 # Runtime async utama di Rust

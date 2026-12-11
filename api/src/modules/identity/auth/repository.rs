@@ -73,10 +73,16 @@ impl AuthRepository {
         // Hash password
         let hashed_password = password::hash(&password)?;
 
+        let now = chrono::Utc::now();
         let new_user = users::ActiveModel {
             name: Set(name),
             email: Set(email),
             password: Set(hashed_password),
+            // Eksplisit agar register jalan juga di database hasil schema-sync
+            // (tabel dari entity tidak punya DEFAULT untuk kolom ini).
+            foundation_id: Set(1),
+            created_at: Set(now),
+            updated_at: Set(now),
             ..Default::default()
         };
 
