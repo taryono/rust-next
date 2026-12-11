@@ -40,3 +40,6 @@ ON DUPLICATE KEY UPDATE
   `subject` = VALUES(`subject`),
   `body` = VALUES(`body`),
   `is_active` = VALUES(`is_active`);
+
+UPDATE `notification_templates` SET `created_at` = NOW() WHERE `created_at` IS NULL;
+UPDATE `notification_templates` SET `updated_at` = NOW() WHERE `updated_at` IS NULL;

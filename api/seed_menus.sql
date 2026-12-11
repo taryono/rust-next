@@ -64,3 +64,8 @@ ON DUPLICATE KEY UPDATE
   `sort_order` = VALUES(`sort_order`),
   `menu_context` = VALUES(`menu_context`),
   `is_active` = VALUES(`is_active`);
+
+-- Tabel menus lama bisa punya created_at/updated_at NULL (tanpa DEFAULT),
+-- padahal entity mewajibkannya. Isi yang kosong agar API tidak error 500.
+UPDATE `menus` SET `created_at` = NOW() WHERE `created_at` IS NULL;
+UPDATE `menus` SET `updated_at` = NOW() WHERE `updated_at` IS NULL;

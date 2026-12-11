@@ -7,3 +7,6 @@ INSERT INTO `report_widgets` (`foundation_id`, `key`, `title`, `chart_type`, `so
   (1, 'notifikasi_per_status', 'Notifikasi per Status', 'pie', 5, 1)
 ON DUPLICATE KEY UPDATE `title` = VALUES(`title`), `chart_type` = VALUES(`chart_type`),
   `sort_order` = VALUES(`sort_order`), `is_active` = VALUES(`is_active`);
+
+UPDATE `report_widgets` SET `created_at` = NOW() WHERE `created_at` IS NULL;
+UPDATE `report_widgets` SET `updated_at` = NOW() WHERE `updated_at` IS NULL;

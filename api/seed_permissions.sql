@@ -239,3 +239,9 @@ INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`, `foundation_i
 SELECT r.`id`, p.`id`, NULL
 FROM `roles` r, `permissions` p
 WHERE r.`code` IN ('system_owner', 'admin') AND r.`foundation_id` = 1;
+
+-- Isi timestamp kosong dari seed/tabel lama (entity mewajibkan non-NULL).
+UPDATE `permissions` SET `created_at` = NOW() WHERE `created_at` IS NULL;
+UPDATE `permissions` SET `updated_at` = NOW() WHERE `updated_at` IS NULL;
+UPDATE `roles` SET `created_at` = NOW() WHERE `created_at` IS NULL;
+UPDATE `roles` SET `updated_at` = NOW() WHERE `updated_at` IS NULL;
