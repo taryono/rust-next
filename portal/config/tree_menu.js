@@ -125,6 +125,8 @@ const treeMenuConfig = [
       { key: 'send_email', label: 'Kirim Email', icon: 'ti ti-mail', href: '/dashboard/notifications/email' },
       { key: 'send_whatsapp', label: 'Kirim WhatsApp', icon: 'ti ti-brand-whatsapp', href: '/dashboard/notifications/whatsapp' },
       { key: 'notification_logs', label: 'Log Pengiriman', icon: 'ti ti-list-details', href: '/dashboard/notifications/logs' },
+      { key: 'notification_templates', label: 'Template Notifikasi', icon: 'ti ti-template', href: '/dashboard/notifications/templates' },
+      { key: 'notification_type_settings', label: 'Kelola Jenis Pengiriman', icon: 'ti ti-adjustments', href: '/dashboard/notifications/type-settings' },
     ],
   }
 ];

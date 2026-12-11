@@ -109,8 +109,8 @@ export default function NotificationLogsPage() {
                             </div>
                           </td>
                           <td>
-                            <span className={`badge ${log.status === 'sent' ? 'bg-green-lt' : 'bg-red-lt'}`}>
-                              {log.status === 'sent' ? 'Terkirim' : 'Gagal'}
+                            <span className={`badge ${log.status === 'sent' ? 'bg-green-lt' : log.status === 'skipped' ? 'bg-yellow-lt' : 'bg-red-lt'}`}>
+                              {log.status === 'sent' ? 'Terkirim' : log.status === 'skipped' ? 'Dilewati' : 'Gagal'}
                             </span>
                           </td>
                           <td>{new Date(log.created_at).toLocaleString('id-ID')}</td>

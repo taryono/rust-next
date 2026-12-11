@@ -65,3 +65,69 @@ pub struct NotificationLogResponse {
     pub sent_by: Option<i64>,
     pub created_at: String,
 }
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct TemplateRequest {
+    /// email | whatsapp
+    #[validate(length(min = 1))]
+    pub channel: String,
+    /// Jenis pesan, contoh va_spp
+    #[validate(length(min = 1))]
+    pub r#type: String,
+    #[validate(length(min = 1))]
+    pub name: String,
+    pub subject: Option<String>,
+    #[validate(length(min = 1))]
+    pub body: String,
+    pub provider_template_name: Option<String>,
+    pub provider_template_language: Option<String>,
+    pub is_active: Option<bool>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TemplateResponse {
+    pub id: i64,
+    pub foundation_id: i64,
+    pub channel: String,
+    pub r#type: String,
+    pub name: String,
+    pub subject: Option<String>,
+    pub body: String,
+    pub provider_template_name: Option<String>,
+    pub provider_template_language: Option<String>,
+    pub is_active: bool,
+    /// Variabel {{...}} yang dipakai body/subject, berurutan.
+    pub variables: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct SendTemplateRequest {
+    pub channel: String,
+    pub r#type: String,
+    pub to: String,
+    pub to_name: Option<String>,
+    /// Nilai variabel placeholder, contoh {"nama": "Budi", "va_number": "8801..."}
+    pub variables: Option<std::collections::HashMap<String, String>>,
+    pub provider: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct TypeSettingRequest {
+    pub channel: String,
+    /// Jenis pesan, atau "*" untuk semua jenis pada channel ini.
+    pub r#type: String,
+    pub is_active: bool,
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TypeSettingResponse {
+    pub id: Option<i64>,
+    pub foundation_id: i64,
+    pub channel: String,
+    pub r#type: String,
+    pub is_active: bool,
+    pub reason: Option<String>,
+    /// true bila baris ini pengaturan umum "*" (semua jenis).
+    pub is_global: bool,
+}

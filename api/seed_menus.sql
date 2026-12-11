@@ -50,7 +50,9 @@ VALUES
   (127, 'notifications',       'Notifikasi',         1, NULL,                              'ti ti-bell',               NULL, 12, 'bo',    1),
   (128, 'send_email',          'Kirim Email',        1, '/dashboard/notifications/email',    'ti ti-mail',               127,  1, 'bo',    1),
   (129, 'send_whatsapp',       'Kirim WhatsApp',     1, '/dashboard/notifications/whatsapp', 'ti ti-brand-whatsapp',     127,  2, 'bo',    1),
-  (130, 'notification_logs',   'Log Pengiriman',     1, '/dashboard/notifications/logs',     'ti ti-list-details',       127,  3, 'bo',    1)
+  (130, 'notification_logs',   'Log Pengiriman',     1, '/dashboard/notifications/logs',     'ti ti-list-details',       127,  3, 'bo',    1),
+  (131, 'notification_templates', 'Template Notifikasi', 1, '/dashboard/notifications/templates', 'ti ti-template', 127, 4, 'bo', 1),
+  (132, 'notification_type_settings', 'Kelola Jenis Pengiriman', 1, '/dashboard/notifications/type-settings', 'ti ti-adjustments', 127, 5, 'bo', 1)
 ON DUPLICATE KEY UPDATE
   `label` = VALUES(`label`),
   `href` = VALUES(`href`),

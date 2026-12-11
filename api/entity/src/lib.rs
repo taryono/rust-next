@@ -37,6 +37,8 @@ pub mod menu_permissions;
 pub mod menu_roles;
 pub mod menus;
 pub mod notification_logs;
+pub mod notification_templates;
+pub mod notification_type_settings;
 pub mod notifications;
 pub mod payments;
 pub mod permissions;

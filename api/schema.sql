@@ -380,3 +380,47 @@ CREATE TABLE IF NOT EXISTS `notification_logs` (
   PRIMARY KEY (`id`),
   KEY `idx_notification_logs_foundation` (`foundation_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================================================
+-- notification_templates: template email/WhatsApp per yayasan per jenis
+-- pesan (verifikasi_registrasi, va_registrasi, va_uang_pangkal, va_spp,
+-- pembayaran_sukses, reminder_pembayaran, dst). Placeholder {{variabel}}.
+-- Ditambahkan 2026-12-11.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS `notification_templates` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `foundation_id` bigint NOT NULL DEFAULT 1,
+  `channel` varchar(20) NOT NULL,
+  `type` varchar(100) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `subject` varchar(255) DEFAULT NULL,
+  `body` text NOT NULL,
+  `provider_template_name` varchar(255) DEFAULT NULL,
+  `provider_template_language` varchar(20) DEFAULT NULL,
+  `is_active` tinyint NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_template_foundation_channel_type` (`foundation_id`, `channel`, `type`),
+  KEY `idx_template_lookup` (`foundation_id`, `channel`, `type`, `is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================================================
+-- notification_type_settings: aktif/nonaktif jenis pengiriman per yayasan
+-- beserta alasan. type='*' = semua jenis pada channel tsb (mis. yayasan
+-- menolak semua email, hanya mau reminder WhatsApp). Tanpa baris = aktif.
+-- Ditambahkan 2026-12-11.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS `notification_type_settings` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `foundation_id` bigint NOT NULL DEFAULT 1,
+  `channel` varchar(20) NOT NULL,
+  `type` varchar(100) NOT NULL,
+  `is_active` tinyint NOT NULL DEFAULT 1,
+  `reason` varchar(500) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_type_setting` (`foundation_id`, `channel`, `type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
