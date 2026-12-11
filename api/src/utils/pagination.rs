@@ -38,6 +38,12 @@ pub struct PaginationParams {
     pub search: Option<String>,
     pub sort_by: Option<String>,
     pub sort_order: Option<String>, // "asc" or "desc"
+
+    /// Filter per kolom dari frontend: f_<nama_kolom>=nilai
+    /// contoh: f_name=andi&f_class_id=3&f_enrollment_date=2026-07-01
+    #[serde(flatten)]
+    #[param(ignore)]
+    pub filters: std::collections::HashMap<String, String>,
 }
 
 impl Default for PaginationParams {
@@ -48,6 +54,7 @@ impl Default for PaginationParams {
             search: None,
             sort_by: None,
             sort_order: Some("desc".to_string()),
+            filters: std::collections::HashMap::new(),
         }
     }
 }
@@ -64,6 +71,23 @@ impl PaginationParams {
     /// Jumlah baris yang dilewati sebelum halaman ini dimulai.
     /// Dipakai bersama QuerySelect::limit()/.offset() untuk pagination
     /// manual, contohnya di modules/identity/users/repository.rs (find_all).
+    /// Filter per kolom yang valid: hanya kunci berawalan f_ dan
+    /// bernilai tidak kosong. Kunci dikembalikan tanpa awalan f_.
+    pub fn column_filters(&self) -> Vec<(String, String)> {
+        self.filters
+            .iter()
+            .filter_map(|(k, v)| {
+                let column = k.strip_prefix("f_")?;
+                let value = v.trim();
+                if value.is_empty() {
+                    None
+                } else {
+                    Some((column.to_string(), value.to_string()))
+                }
+            })
+            .collect()
+    }
+
     pub fn offset(&self) -> u64 {
         self.page().saturating_sub(1) * self.per_page()
     }

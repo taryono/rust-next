@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 
 
@@ -215,6 +216,12 @@ export default function Positions() {
                               <th>positions</th>
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Jabatan', type: 'text' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {positions.map((position, index) => (

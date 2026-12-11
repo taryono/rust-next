@@ -67,6 +67,13 @@ const treeMenuConfig = [
   },
 
   {
+    key: 'students',
+    label: 'Siswa',
+    icon: 'ti ti-users',
+    menuContext: 'system_owner',
+    href: '/dashboard/students',
+  },
+  {
     key: 'classes',
     label: 'Kelas',
     icon: 'ti ti-school',
@@ -108,6 +115,17 @@ const treeMenuConfig = [
     href: '/dashboard/settings',
     icon: 'ti ti-settings',
     menuContext: 'system_owner',
+  },
+  {
+    key: 'notifications',
+    label: 'Notifikasi',
+    icon: 'ti ti-bell',
+    menuContext: 'system_owner',
+    children: [
+      { key: 'send_email', label: 'Kirim Email', icon: 'ti ti-mail', href: '/dashboard/notifications/email' },
+      { key: 'send_whatsapp', label: 'Kirim WhatsApp', icon: 'ti ti-brand-whatsapp', href: '/dashboard/notifications/whatsapp' },
+      { key: 'notification_logs', label: 'Log Pengiriman', icon: 'ti ti-list-details', href: '/dashboard/notifications/logs' },
+    ],
   }
 ];
 export default treeMenuConfig;

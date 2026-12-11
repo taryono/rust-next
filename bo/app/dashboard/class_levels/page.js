@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination';
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 
 export default function ClassLevels() {
@@ -188,6 +189,13 @@ export default function ClassLevels() {
                           <th>Diperbarui</th>
                           <th className="w-1"></th>
                         </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Jenjang Kelas', type: 'text' },
+                                { key: 'created_at', label: 'Dibuat', type: 'date' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                       </thead>
                       <tbody>
                         {classLevels.map((classLevel) => (

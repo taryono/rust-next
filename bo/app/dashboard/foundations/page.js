@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 
 export default function Foundations() {
@@ -213,6 +214,13 @@ export default function Foundations() {
                               <th>Alamat</th>
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Yayasan', type: 'text' },
+                                { key: 'created_at', label: 'Dibuat', type: 'date' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {foundations.map((foundation, index) => (

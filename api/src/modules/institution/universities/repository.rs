@@ -3,6 +3,7 @@
 // ============================================================================
 use crate::config::database::Database;
 use crate::errors::AppError;
+use crate::filters::global_search::GlobalSearch;
 use crate::utils::pagination::PaginationParams;
 use entity::universities::{self, Entity as University};
 use sea_orm::{
@@ -50,10 +51,24 @@ impl UniversityRepository {
         params: &PaginationParams,
     ) -> Result<(Vec<universities::Model>, u64), AppError> {
         let mut query = University::find();
-        // Apply search filter if provided
-        if let Some(ref search) = params.search {
-            query = query.filter(Condition::any().add(universities::Column::Name.contains(search)));
-        }
+        // Pencarian global (GlobalSearch)
+        let db_name = self.db.get_db_name()?;
+        query = GlobalSearch::apply_from_entity::<University>(
+            self.conn(),
+            query,
+            &db_name,
+            params.search.as_deref(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        query = GlobalSearch::apply_column_filters_from_entity::<University>(
+            self.conn(),
+            query,
+            &db_name,
+            &params.column_filters(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         // Apply sorting
         if let Some(ref sort_by) = params.sort_by {

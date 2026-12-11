@@ -11,7 +11,7 @@ impl Searchable for payments::Entity {
 
     fn searchable_relations() -> Vec<SearchRelation> {
         vec![
-            SearchRelation::new("foundations", "payments.foundation_id = foundations.id"),
+            SearchRelation::new("foundations", "payments.foundation_id = foundations.id").columns(&["name"]),
         ]
     }
 }

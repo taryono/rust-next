@@ -12,7 +12,7 @@ impl Searchable for book_categories::Entity {
 
     fn searchable_relations() -> Vec<SearchRelation> {
         vec![
-            SearchRelation::new("foundations", "book_categories.foundation_id = foundations.id"),
+            SearchRelation::new("foundations", "book_categories.foundation_id = foundations.id").columns(&["name"]),
         ]
     }
 }

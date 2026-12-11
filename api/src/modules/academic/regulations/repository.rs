@@ -4,6 +4,7 @@
 use crate::config::database::Database;
 use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
+use crate::filters::global_search::GlobalSearch;
 use crate::utils::pagination::PaginationParams;
 use entity::{
     foundation_regulations::{self, Entity as FoundationRegulation},
@@ -67,13 +68,24 @@ impl RegulationRepository {
     ) -> Result<(Vec<regulations::Model>, u64), AppError> {
         let mut query = Regulation::find();
 
-        if let Some(ref search) = params.search {
-            query = query.filter(
-                Condition::any()
-                    .add(regulations::Column::Name.contains(search))
-                    .add(regulations::Column::Code.contains(search)),
-            );
-        }
+        // Pencarian global (GlobalSearch)
+        let db_name = self.db.get_db_name()?;
+        query = GlobalSearch::apply_from_entity::<Regulation>(
+            self.conn(),
+            query,
+            &db_name,
+            params.search.as_deref(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        query = GlobalSearch::apply_column_filters_from_entity::<Regulation>(
+            self.conn(),
+            query,
+            &db_name,
+            &params.column_filters(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         query = match params.sort_by.as_deref() {
             Some("name") => match params.sort_order.as_deref() {

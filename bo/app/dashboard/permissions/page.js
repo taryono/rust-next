@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 import TableFilters from '@/components/ui/TableFilters';
 import AddButton from '@/components/ui/AddButton';
@@ -188,6 +189,13 @@ export default function Permissions() {
                               <th>Roles</th>
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Permission', type: 'text' },
+                                { key: 'code', label: 'Kode', type: 'text' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {permissions.map((permission, index) => (

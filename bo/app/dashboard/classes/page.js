@@ -9,6 +9,7 @@ import Pagination from '@/components/common/Pagination';
 import useModalStore from '@/store/modalStore';
 import Loader from '@/components/ui/Loader';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 
 export default function Units() {
   const { openModal } = useModalStore();
@@ -214,6 +215,12 @@ export default function Units() {
                               <th>Roles</th>
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Kelas', type: 'text' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {units.map((unit, index) => (

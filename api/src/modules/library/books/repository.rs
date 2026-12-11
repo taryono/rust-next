@@ -42,64 +42,6 @@ impl BookRepository {
             .map_err(|e| AppError::DatabaseError(e.to_string()))
     }
 
-    pub async fn find_all_old(
-        &self,
-        params: &PaginationParams,
-        foundation_id: Option<i64>,
-    ) -> Result<(Vec<books::Model>, u64), AppError> {
-        let mut query = Book::find();
-
-        if let Some(fid) = foundation_id {
-            query = query.filter(books::Column::FoundationId.eq(fid));
-        }
-
-        if let Some(ref search) = params.search {
-            query = query.filter(
-                Condition::any()
-                    .add(books::Column::Title.contains(search))
-                    .add(books::Column::Isbn.contains(search)),
-            );
-        }
-
-        if let Some(ref sort_by) = params.sort_by {
-            let is_desc = params.sort_order.as_deref() == Some("desc");
-
-            query = match sort_by.as_str() {
-                "title" | "name" => {
-                    if is_desc {
-                        query.order_by_desc(books::Column::Title)
-                    } else {
-                        query.order_by_asc(books::Column::Title)
-                    }
-                }
-                "created_at" => {
-                    if is_desc {
-                        query.order_by_desc(books::Column::CreatedAt)
-                    } else {
-                        query.order_by_asc(books::Column::CreatedAt)
-                    }
-                }
-                _ => query.order_by_desc(books::Column::CreatedAt),
-            };
-        } else {
-            query = query.order_by_desc(books::Column::CreatedAt);
-        }
-
-        let per_page = params.per_page();
-        let paginator = query.paginate(self.conn(), per_page as u64);
-
-        let total = paginator
-            .num_items()
-            .await
-            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
-
-        let items = paginator
-            .fetch_page(params.page() - 1)
-            .await
-            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
-
-        Ok((items, total.try_into().unwrap_or(0)))
-    }
 
     pub async fn find_all(
         &self,
@@ -119,6 +61,14 @@ impl BookRepository {
             query,
             &db_name,
             params.search.as_deref(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        query = GlobalSearch::apply_column_filters_from_entity::<Book>(
+            self.conn(),
+            query,
+            &db_name,
+            &params.column_filters(),
         )
         .await
         .map_err(|e| AppError::DatabaseError(e.to_string()))?;

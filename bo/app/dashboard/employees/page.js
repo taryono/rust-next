@@ -9,6 +9,7 @@ import Pagination from '@/components/common/Pagination';
 import useModalStore from '@/store/modalStore';
 import Loader from '@/components/ui/Loader';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 
 export default function Employees() {
   const { openModal } = useModalStore();
@@ -214,6 +215,16 @@ export default function Employees() {
                               <th>Roles</th>
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Karyawan', type: 'text' },
+                                { key: 'employee_number', label: 'No. Karyawan', type: 'text' },
+                                { key: 'position_id', label: 'Jabatan', type: 'select', loadOptions: () => api.getPositions('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'department_id', label: 'Departemen', type: 'select', loadOptions: () => api.getDepartments('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'hire_date', label: 'Tgl Masuk', type: 'date' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {employees.map((employee, index) => (

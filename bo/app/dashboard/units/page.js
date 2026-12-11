@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 import AddButton from '@/components/ui/AddButton';
 import TableFilters from '@/components/ui/TableFilters';
@@ -185,6 +186,14 @@ export default function Units() {
                               <th>Description</th> 
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Unit', type: 'text' },
+                                { key: 'unit_type_id', label: 'Tipe Unit', type: 'select', loadOptions: () => api.getUnitTypes().then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'class_level_id', label: 'Jenjang', type: 'select', loadOptions: () => api.getClassLevels('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {units.map((unit, index) => (

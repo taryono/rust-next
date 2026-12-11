@@ -45,7 +45,12 @@ VALUES
   (122, 'setting',             'Settings',           1, '/dashboard/settings',             'ti ti-settings',           NULL, 7, 'bo',     1),
   (123, 'classes',             'Kelas',              1, '/dashboard/classes',              'ti ti-school',             NULL, 8, 'bo',     1),
   (124, 'semesters',           'Semester',           1, '/dashboard/semesters',            'ti ti-calendar',           NULL, 9, 'bo',     1),
-  (125, 'employees',           'Karyawan',           1, '/dashboard/employees',            'ti ti-id-badge',           NULL, 10, 'bo',    1)
+  (125, 'employees',           'Karyawan',           1, '/dashboard/employees',            'ti ti-id-badge',           NULL, 10, 'bo',    1),
+  (126, 'students',            'Siswa',              1, '/dashboard/students',             'ti ti-users',              NULL, 11, 'bo',    1),
+  (127, 'notifications',       'Notifikasi',         1, NULL,                              'ti ti-bell',               NULL, 12, 'bo',    1),
+  (128, 'send_email',          'Kirim Email',        1, '/dashboard/notifications/email',    'ti ti-mail',               127,  1, 'bo',    1),
+  (129, 'send_whatsapp',       'Kirim WhatsApp',     1, '/dashboard/notifications/whatsapp', 'ti ti-brand-whatsapp',     127,  2, 'bo',    1),
+  (130, 'notification_logs',   'Log Pengiriman',     1, '/dashboard/notifications/logs',     'ti ti-list-details',       127,  3, 'bo',    1)
 ON DUPLICATE KEY UPDATE
   `label` = VALUES(`label`),
   `href` = VALUES(`href`),

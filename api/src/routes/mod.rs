@@ -17,7 +17,7 @@ use crate::modules::library::{
 };
 // ====================== PLATFORM MODULE ======================
 use crate::modules::platform::{
-    foundation_regulations, foundation_types, foundations, settings, uploads,
+    foundation_regulations, foundation_types, foundations, notifications, settings, uploads,
 };
 // ====================== STUDENT MODULE ======================
 use crate::modules::student::{guardians, students};
@@ -76,6 +76,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     foundation_types::routes::configure(cfg);
     settings::routes::configure(cfg);
     uploads::routes::configure(cfg);
+    notifications::routes::configure(cfg);
 
     // STUDENT
     guardians::routes::configure(cfg);

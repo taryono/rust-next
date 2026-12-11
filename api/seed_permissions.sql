@@ -178,7 +178,11 @@ INSERT INTO `permissions` (`foundation_id`, `code`, `name`) VALUES
   (1, 'sports.view', 'Lihat Olahraga'),
   (1, 'sports.create', 'Tambah Olahraga'),
   (1, 'sports.update', 'Ubah Olahraga'),
-  (1, 'sports.delete', 'Hapus Olahraga')
+  (1, 'sports.delete', 'Hapus Olahraga'),
+  (1, 'notifications.view', 'Lihat Log Notifikasi'),
+  (1, 'notifications.create', 'Kirim Email/WhatsApp'),
+  (1, 'notifications.update', 'Ubah Notifikasi'),
+  (1, 'notifications.delete', 'Hapus Notifikasi')
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
 -- Menu hanya tampil untuk role yang memiliki permission terkait.
@@ -201,6 +205,11 @@ INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'classes' AND p.`code` = 'classes.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'semesters' AND p.`code` = 'semesters.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'employees' AND p.`code` = 'employees.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'students' AND p.`code` = 'students.view';
+
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'send_email' AND p.`code` = 'notifications.create';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'send_whatsapp' AND p.`code` = 'notifications.create';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'notification_logs' AND p.`code` = 'notifications.view';
 
 -- Role pengelola yayasan utama + grant seluruh katalog (scope global).
 INSERT INTO `roles` (`foundation_id`, `code`, `name`, `description`) VALUES

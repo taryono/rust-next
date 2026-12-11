@@ -4,6 +4,7 @@ pub mod dto_multipart;
 pub mod handler;
 pub mod repository;
 pub mod routes;
+pub mod searchable;
 pub mod service;
 
 pub use repository::UserRepository;

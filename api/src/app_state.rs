@@ -48,6 +48,7 @@ use crate::modules::platform::foundation_regulations::FoundationRegulationServic
 use crate::modules::platform::foundation_types::FoundationTypeService;
 use crate::modules::platform::foundations::FoundationService;
 use crate::modules::platform::settings::SettingService;
+use crate::modules::platform::notifications::NotificationService;
 use crate::modules::platform::uploads::UploadService;
 use crate::storage::FileStorage;
 use crate::modules::student::guardians::GuardianService;
@@ -118,6 +119,7 @@ pub struct AppState {
     // Penyimpanan file (SFTP + fallback lokal) & upload chunked
     pub file_storage: Arc<FileStorage>,
     pub upload_service: Arc<UploadService>,
+    pub notification_service: Arc<NotificationService>,
 }
 
 impl AppState {
@@ -175,6 +177,7 @@ impl AppState {
         // Penyimpanan file & upload chunked
         file_storage: FileStorage,
         upload_service: UploadService,
+        notification_service: NotificationService,
     ) -> Self {
         Self {
             config,
@@ -231,6 +234,7 @@ impl AppState {
             // Penyimpanan file & upload chunked
             file_storage: Arc::new(file_storage),
             upload_service: Arc::new(upload_service),
+            notification_service: Arc::new(notification_service),
         }
     }
 }

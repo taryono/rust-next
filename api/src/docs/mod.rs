@@ -84,6 +84,7 @@
             crate::modules::platform::foundation_regulations::docs::FoundationRegulationsApiDoc,
             crate::modules::platform::foundation_types::docs::FoundationTypesApiDoc,
             crate::modules::platform::foundations::docs::FoundationsApiDoc,
+            crate::modules::platform::notifications::docs::NotificationsApiDoc,
             crate::modules::platform::settings::docs::SettingsApiDoc,
             crate::modules::platform::uploads::docs::UploadsApiDoc,
             crate::modules::student::guardians::docs::GuardiansApiDoc,

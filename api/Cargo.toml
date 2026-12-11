@@ -170,6 +170,8 @@ actix-multipart = "0.7.2"
 
 # russh + russh-sftp → client SFTP murni Rust (tanpa libssh2/OpenSSL sistem)
 # untuk menyimpan file upload ke server dokumen/gambar/video khusus
+# reqwest -> HTTP client ke API Mandrill / WhatsApp (Meta & MessageBird)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 russh = "0.54"
 russh-sftp = "2"
 regex = "1.10"

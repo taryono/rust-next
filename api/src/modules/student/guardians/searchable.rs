@@ -15,8 +15,8 @@ impl Searchable for guardians::Entity {
 
     fn searchable_relations() -> Vec<SearchRelation> {
         vec![
-            SearchRelation::new("classes", "guardians.class_id = classes.id"),
-            SearchRelation::new("foundations", "guardians.foundation_id = foundations.id"),
+            SearchRelation::new("classes", "guardians.class_id = classes.id").columns(&["name"]),
+            SearchRelation::new("foundations", "guardians.foundation_id = foundations.id").columns(&["name"]),
         ]
     }
 }

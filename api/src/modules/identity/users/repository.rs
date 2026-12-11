@@ -4,6 +4,7 @@
 use crate::config::database::Database;
 use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
+use crate::filters::global_search::GlobalSearch;
 use crate::modules::identity::users::dto::UserResponse;
 use crate::utils::pagination::PaginationParams;
 use entity::{
@@ -72,10 +73,24 @@ impl UserRepository {
         // Filter by foundation_id if provided
         query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)));
 
-        // Apply search filter if provided
-        if let Some(ref search) = params.search {
-            query = query.filter(Condition::any().add(users::Column::Name.contains(search)));
-        }
+        // Pencarian global (GlobalSearch)
+        let db_name = self.db.get_db_name()?;
+        query = GlobalSearch::apply_from_entity::<User>(
+            self.conn(),
+            query,
+            &db_name,
+            params.search.as_deref(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        query = GlobalSearch::apply_column_filters_from_entity::<User>(
+            self.conn(),
+            query,
+            &db_name,
+            &params.column_filters(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         // Apply sorting
         if let Some(ref sort_by) = params.sort_by {

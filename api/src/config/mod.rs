@@ -2,4 +2,4 @@
 pub mod app;
 pub mod database; // ← tambahkan ini
 
-pub use app::{AppConfig, SftpConfig};
+pub use app::{AppConfig, MandrillConfig, SftpConfig, WhatsAppConfig};

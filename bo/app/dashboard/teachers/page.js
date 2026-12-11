@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 
 export default function Teachers() {
@@ -213,6 +214,15 @@ export default function Teachers() {
                               <th>Alamat</th>
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Guru', type: 'text' },
+                                { key: 'nik', label: 'NIK', type: 'text' },
+                                { key: 'employee_number', label: 'No. Pegawai', type: 'text' },
+                                { key: 'hire_date', label: 'Tgl Masuk', type: 'date' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {teachers.map((teacher, index) => (

@@ -275,7 +275,12 @@ export const api = {
     deleteTeacherAvailibility: (id) => axiosInstance.delete(`/api/teacher-availibility/${id}`),
 
      // Students 
-    getStudents: () => axiosInstance.get('/api/students'),
+    getStudents: (params = '') => axiosInstance.get(`/api/students${params}`),
+    // Notifikasi: email Mandrill & WhatsApp Meta/MessageBird
+    getNotificationStatus: () => axiosInstance.get('/api/notifications/status'),
+    sendEmail: (data) => axiosInstance.post('/api/notifications/email', data),
+    sendWhatsApp: (data) => axiosInstance.post('/api/notifications/whatsapp', data),
+    getNotificationLogs: (params = '') => axiosInstance.get(`/api/notifications/logs${params}`),
     getStudentById: (id) => axiosInstance.get(`/api/students/${id}`),
     createStudent: (data) => axiosInstance.post('/api/students', data),
     updateStudent: (id, data) => axiosInstance.put(`/api/students/${id}`, data),

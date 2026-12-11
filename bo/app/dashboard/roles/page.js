@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 import AddButton from '@/components/ui/AddButton';
 import TableFilters from '@/components/ui/TableFilters';
@@ -185,6 +186,14 @@ export default function Roles() {
                               <th>Description</th> 
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'code', label: 'Code', type: 'text' },
+                                { key: 'name', label: 'Name', type: 'text' },
+                                { key: 'description', label: 'Description', type: 'text' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {roles.map((role, index) => (

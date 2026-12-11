@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 import Filter from '@/components/ui/Filter';
 
@@ -185,6 +186,15 @@ export default function Settings() {
                               <th>Roles</th>
                               <th className="w-1"></th>
                             </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Nama Pengaturan', type: 'text' },
+                                { key: 'academic_year_id', label: 'Tahun Ajaran', type: 'select', loadOptions: () => api.getAcademicYears('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'unit_id', label: 'Unit', type: 'select', loadOptions: () => api.getUnits('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'start_date', label: 'Tanggal Mulai', type: 'date' },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                           </thead>
                           <tbody>
                             {settings.map((setting, index) => (

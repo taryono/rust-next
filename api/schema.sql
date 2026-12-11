@@ -130,7 +130,8 @@ VALUES
   (122, 'setting',             'Settings',           1, '/dashboard/settings',             'ti ti-settings',           NULL, 7, 'bo',     1),
   (123, 'classes',             'Kelas',              1, '/dashboard/classes',              'ti ti-school',             NULL, 8, 'bo',     1),
   (124, 'semesters',           'Semester',           1, '/dashboard/semesters',            'ti ti-calendar',           NULL, 9, 'bo',     1),
-  (125, 'employees',           'Karyawan',           1, '/dashboard/employees',            'ti ti-id-badge',           NULL, 10, 'bo',    1)
+  (125, 'employees',           'Karyawan',           1, '/dashboard/employees',            'ti ti-id-badge',           NULL, 10, 'bo',    1),
+  (126, 'students',            'Siswa',              1, '/dashboard/students',             'ti ti-users',              NULL, 11, 'bo',    1)
 ON DUPLICATE KEY UPDATE
   `label` = VALUES(`label`),
   `href` = VALUES(`href`),
@@ -343,6 +344,7 @@ INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'classes' AND p.`code` = 'classes.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'semesters' AND p.`code` = 'semesters.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'employees' AND p.`code` = 'employees.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'students' AND p.`code` = 'students.view';
 
 -- Role pengelola yayasan utama + grant seluruh katalog (scope global).
 INSERT INTO `roles` (`foundation_id`, `code`, `name`, `description`) VALUES
@@ -354,3 +356,27 @@ INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`, `foundation_i
 SELECT r.`id`, p.`id`, NULL
 FROM `roles` r, `permissions` p
 WHERE r.`code` IN ('system_owner', 'admin') AND r.`foundation_id` = 1;
+
+-- ============================================================================
+-- notification_logs: log pengiriman email (Mandrill) & WhatsApp
+-- (Meta Cloud API / MessageBird). Ditambahkan 2026-12-11.
+-- Untuk database yang sudah berjalan, jalankan blok ini + seed_menus.sql
+-- + seed_permissions.sql sekali.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS `notification_logs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `foundation_id` bigint NOT NULL DEFAULT 1,
+  `channel` varchar(20) NOT NULL,
+  `provider` varchar(30) NOT NULL,
+  `recipient` varchar(255) NOT NULL,
+  `subject` varchar(255) DEFAULT NULL,
+  `message` text NOT NULL,
+  `status` varchar(20) NOT NULL,
+  `provider_message_id` varchar(255) DEFAULT NULL,
+  `provider_response` text,
+  `sent_by` bigint DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_notification_logs_foundation` (`foundation_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

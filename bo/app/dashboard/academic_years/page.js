@@ -8,6 +8,7 @@ import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination';
 import useModalStore from '@/store/modalStore';
 import CardHeader from '@/components/ui/CardHeader';
+import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 import Loader from '@/components/ui/Loader';
 
 export default function AcademicYears() {
@@ -194,6 +195,15 @@ export default function AcademicYears() {
                           <th>Status</th>
                           <th className="w-1"></th>
                         </tr>
+                            <ColumnFilterRow
+                              columns={[
+                                { key: 'name', label: 'Tahun Ajaran', type: 'text' },
+                                { key: 'start_date', label: 'Tanggal Mulai', type: 'date' },
+                                { key: 'end_date', label: 'Tanggal Selesai', type: 'date' },
+                                { key: 'is_active', label: 'Status', type: 'select', options: [{ id: 1, name: 'Aktif' }, { id: 0, name: 'Tidak Aktif' }] },
+                              ]}
+                              onSearch={(filters) => updateFilters(filters)}
+                            />
                       </thead>
                       <tbody>
                         {academicYears.map((academicYear) => (
