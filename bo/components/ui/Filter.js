@@ -4,9 +4,6 @@ import { useState, useEffect } from 'react';
 export default function Filter({ pagination ,filters,  changePerPage, updateFilters }) {  
   const [search, setSearch] = useState('');
 
-  useEffect(()=> {
-    setSearch('');
-  }, [search])
   return (
     <>
        <div className="card-body border-bottom py-3">
@@ -33,8 +30,8 @@ export default function Filter({ pagination ,filters,  changePerPage, updateFilt
                     type="text" 
                     className="form-control form-control-sm" 
                     placeholder="Search units..."
-                    value={filters.search}
-                    onChange={updateFilters}
+                    value={filters?.search || ''}
+                    onChange={(e) => updateFilters?.({ search: e.target.value })}
                 />
               </div>
           </div>

@@ -134,7 +134,7 @@ export default function Units() {
                 <CardHeader title={"USer List"} viewMode={viewMode} onViewModeChange={setViewMode}/>
 
                   {/* Filters */}
-                  <Filter pagination={pagination} filters={filters} changePerPage={(e) => changePerPage(Number(e.target.value))} /> 
+                  <Filter pagination={pagination} filters={filters} changePerPage={(e) => changePerPage(Number(e.target.value))} updateFilters={updateFilters} /> 
                    
 
                   {viewMode === 'grid' && (
