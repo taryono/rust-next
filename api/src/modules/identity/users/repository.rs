@@ -97,29 +97,21 @@ impl UserRepository {
         .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         // Apply sorting
-        if let Some(ref sort_by) = params.sort_by {
-            let is_desc = params.sort_order.as_deref() == Some("desc");
+        use sea_orm::{Order, QueryOrder};
 
-            query = match sort_by.as_str() {
-                "name" => {
-                    if is_desc {
-                        query.order_by_desc(users::Column::Name)
-                    } else {
-                        query.order_by_asc(users::Column::Name)
-                    }
-                }
-                "created_at" => {
-                    if is_desc {
-                        query.order_by_desc(users::Column::CreatedAt)
-                    } else {
-                        query.order_by_asc(users::Column::CreatedAt)
-                    }
-                }
-                _ => query.order_by_desc(users::Column::CreatedAt),
-            };
+        let order = if params.sort_order.as_deref() == Some("desc") {
+            Order::Desc
         } else {
-            query = query.order_by_desc(users::Column::CreatedAt);
-        }
+            Order::Asc
+        };
+
+        let (column, order) = match params.sort_by.as_deref() {
+            Some("name") => (users::Column::Name, order),
+            Some("created_at") => (users::Column::CreatedAt, order),
+            _ => (users::Column::CreatedAt, Order::Desc),
+        };
+
+        query = query.order_by(column, order);
 
         // Pagination manual dengan limit + offset:
         // - total dihitung dari query yang sama (tanpa limit/offset)
