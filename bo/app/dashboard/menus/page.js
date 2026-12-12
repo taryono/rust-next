@@ -19,6 +19,8 @@ export default function Menus() {
   const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  // Menu grup yang sedang dilipat (id -> true). Kosong = semua terbuka.
+  const [collapsed, setCollapsed] = useState({});
 
   const loadMenus = useCallback(async () => {
     try {
@@ -70,7 +72,9 @@ export default function Menus() {
     }
   };
 
-  // Susun baris tabel mengikuti struktur pohon (induk lalu anaknya).
+  // Susun baris tabel mengikuti struktur pohon dari parent_id:
+  // induk dulu, lalu anak-anaknya menjorok ke dalam (depth).
+  // Contoh: Honorer (parent_id 114) tampil di bawah grup 114.
   const buildRows = (items) => {
     const rows = [];
     const byParent = new Map();
@@ -84,8 +88,13 @@ export default function Menus() {
     );
     const walk = (parentId, depth) => {
       (byParent.get(parentId) || []).forEach((item) => {
-        rows.push({ ...item, depth });
-        walk(item.id, depth + 1);
+        const children = byParent.get(item.id) || [];
+        rows.push({ ...item, depth, childCount: children.length });
+        // Anak grup yang dilipat disembunyikan, kecuali saat mencari
+        // (hasil pencarian harus tetap kelihatan).
+        if (!collapsed[item.id] || search) {
+          walk(item.id, depth + 1);
+        }
       });
     };
     walk(null, 0);
@@ -93,7 +102,7 @@ export default function Menus() {
     const shown = new Set(rows.map((r) => r.id));
     items
       .filter((item) => !shown.has(item.id))
-      .forEach((item) => rows.push({ ...item, depth: 0 }));
+      .forEach((item) => rows.push({ ...item, depth: 0, childCount: 0 }));
     return rows;
   };
 
@@ -103,6 +112,9 @@ export default function Menus() {
       menu.label.toLowerCase().includes(search.toLowerCase()) ||
       (menu.href || '').toLowerCase().includes(search.toLowerCase())
   );
+
+  const toggleCollapse = (id) =>
+    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const contextBadge = (context) => {
     const map = {
@@ -186,12 +198,34 @@ export default function Menus() {
                         <tr key={menu.id}>
                           <td>
                             <span style={{ paddingLeft: menu.depth * 24 }}>
-                              {menu.depth > 0 && (
+                              {menu.childCount > 0 ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-ghost-secondary btn-icon me-1"
+                                  onClick={() => toggleCollapse(menu.id)}
+                                  title={collapsed[menu.id] ? 'Buka submenu' : 'Lipat submenu'}
+                                >
+                                  <i
+                                    className={
+                                      collapsed[menu.id] && !search
+                                        ? 'ti ti-chevron-right'
+                                        : 'ti ti-chevron-down'
+                                    }
+                                  ></i>
+                                </button>
+                              ) : menu.depth > 0 ? (
                                 <i className="ti ti-corner-down-right text-muted me-1"></i>
+                              ) : (
+                                <span className="me-4"></span>
                               )}
                               <i className={`${menu.icon || 'ti ti-package'} me-2`}></i>
                               <span className="fw-semibold">{menu.label}</span>{' '}
                               <code className="small text-muted">{menu.key}</code>
+                              {menu.childCount > 0 && (
+                                <span className="badge bg-secondary-lt ms-2">
+                                  {menu.childCount} submenu
+                                </span>
+                              )}
                             </span>
                           </td>
                           <td className="text-muted">{menu.href || '— grup —'}</td>
