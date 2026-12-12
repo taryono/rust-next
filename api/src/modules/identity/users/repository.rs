@@ -2,7 +2,6 @@
 // api/src/modules/users/repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
-use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::filters::global_search::GlobalSearch;
 use crate::modules::identity::users::dto::UserResponse;
@@ -12,6 +11,7 @@ use entity::{
     roles::{self, Entity as Role},
     users::{self, Entity as User},
 };
+use sea_orm::sea_query::ExprTrait as _;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, IntoActiveModel,
     PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
@@ -71,7 +71,11 @@ impl UserRepository {
         let mut query = User::find();
 
         // Filter by foundation_id if provided
-        query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)));
+        query = query.filter(
+            sea_orm::Condition::any()
+                .add(sea_orm::sea_query::Expr::value(foundation_id).eq(0))
+                .add(users::Column::FoundationId.eq(foundation_id)),
+        );
 
         // Pencarian global (GlobalSearch)
         let db_name = self.db.get_db_name()?;
@@ -132,6 +136,7 @@ impl UserRepository {
             .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         let items = query
+            .filter(users::Column::Id.ne(1))
             .limit(params.per_page())
             .offset(params.offset())
             .all(self.conn())
@@ -144,7 +149,11 @@ impl UserRepository {
     /// Find active user for a foundation
     pub async fn find_active(&self, foundation_id: i64) -> Result<Option<users::Model>, AppError> {
         User::find()
-            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)))
+            .filter(
+                sea_orm::Condition::any()
+                    .add(sea_orm::sea_query::Expr::value(foundation_id).eq(0))
+                    .add(users::Column::FoundationId.eq(foundation_id)),
+            )
             .filter(users::Column::IsActive.eq(1))
             .one(self.conn())
             .await
@@ -158,7 +167,11 @@ impl UserRepository {
         foundation_id: i64,
     ) -> Result<Option<users::Model>, AppError> {
         User::find()
-            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)))
+            .filter(
+                sea_orm::Condition::any()
+                    .add(sea_orm::sea_query::Expr::value(foundation_id).eq(0))
+                    .add(users::Column::FoundationId.eq(foundation_id)),
+            )
             .filter(users::Column::Name.eq(name))
             .one(self.conn())
             .await
