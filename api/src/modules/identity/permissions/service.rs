@@ -62,6 +62,7 @@ impl PermissionService {
         let created = self.repository.create(active_model).await?;
 
         // Convert to response (Date → String otomatis lewat From trait)
+        crate::cache::invalidate_menu_cache();
         Ok(PermissionResponse::from(created))
     }
 
@@ -149,6 +150,7 @@ impl PermissionService {
         // Delegate to repository
         let updated = self.repository.update(id, active_model).await?;
 
+        crate::cache::invalidate_menu_cache();
         Ok(PermissionResponse::from(updated))
     }
 
@@ -165,7 +167,9 @@ impl PermissionService {
         // e.g., cannot delete if has related semesters
         // You can add repository method to check relations
 
-        self.repository.delete(id).await
+        let result = self.repository.delete(id).await;
+        crate::cache::invalidate_menu_cache();
+        result
     }
     pub async fn resolve_user_permissions(
         db: &DatabaseConnection,

@@ -104,6 +104,9 @@ sea-orm = { workspace = true, features = [
 # Async runtime
 tokio = { version = "1", features = ["full"] }
 
+# Cache in-memory async (menu + katalog permission), TTL env CACHE_TTL_SECS
+moka = { version = "0.12", features = ["future"] }
+
 # Validasi request (email, length, dll)
 # derive → bisa pakai #[derive(Validate)]
 

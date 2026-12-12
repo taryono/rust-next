@@ -69,6 +69,7 @@ impl MenuService {
         self.repository
             .replace_access(created.id, &role_ids, &permission_ids)
             .await?;
+        crate::cache::invalidate_menu_cache();
         Ok(MenuResponse::from(created))
     }
 
@@ -190,6 +191,7 @@ impl MenuService {
                 .await?;
         }
 
+        crate::cache::invalidate_menu_cache();
         Ok(MenuResponse::from(updated))
     }
 
@@ -226,6 +228,7 @@ impl MenuService {
                 "Ada permission_id yang tidak ditemukan".to_string(),
             ));
         }
+        crate::cache::invalidate_menu_cache();
         Ok(())
     }
 
@@ -239,6 +242,7 @@ impl MenuService {
         permission_codes: &[String],
         context: Option<&str>,
         as_role_id: Option<i64>,
+        bypass_filter: bool,
     ) -> Result<Vec<Box<MenuTree>>, AppError> {
         // Saat login-as role, pembatasan menu berbasis role harus
         // memakai role yang sedang dipakai, bukan role asli user.
@@ -253,7 +257,7 @@ impl MenuService {
         // role_permissions tanpa scope yayasan dan tanpa izin langsung,
         // sehingga menu bisa berbeda dari klaim JWT.)
         let mut flat_menus = self
-            .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id, context)
+            .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id, context, bypass_filter)
             .await?;
 
         // Struktur menu yayasan utama (1) menjadi template untuk
@@ -263,7 +267,7 @@ impl MenuService {
         // yayasan + role terpilih.
         if foundation_id != 1 {
             let template = self
-                .get_filtered_flat_menus(&user_role_ids, permission_codes, 1, context)
+                .get_filtered_flat_menus(&user_role_ids, permission_codes, 1, context, bypass_filter)
                 .await?;
             let own_keys: std::collections::HashSet<String> =
                 flat_menus.iter().map(|m| m.key.clone()).collect();
@@ -297,15 +301,25 @@ impl MenuService {
         permission_codes: &[String],
         foundation_id: i64,
         context: Option<&str>,
+        bypass_filter: bool,
     ) -> Result<Vec<FlatMenu>, AppError> {
-        // Load menu_roles entries
-        let all_menu_role_entries: Vec<(i64, i64)> = menu_roles::Entity::find()
-            .all(self.repository.conn())
-            .await
-            .map_err(|e| AppError::DatabaseError(e.to_string()))?
-            .into_iter() // ✅ into_iter() bukan iter() agar tidak perlu clone
-            .map(|row| (row.menu_id, row.role_id))
-            .collect();
+        // Load menu_roles entries (cache in-memory, lihat cache.rs)
+        let conn = self.repository.conn().clone();
+        let all_menu_role_entries = crate::cache::menu_roles(|| async move {
+            menu_roles::Entity::find()
+                .all(&conn)
+                .await
+                .map(|rows| {
+                    std::sync::Arc::new(
+                        rows.into_iter()
+                            .map(|row| (row.menu_id, row.role_id))
+                            .collect::<Vec<(i64, i64)>>(),
+                    )
+                })
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(AppError::DatabaseError)?;
 
         let menus_with_roles: HashSet<i64> = all_menu_role_entries
             .iter()
@@ -318,14 +332,23 @@ impl MenuService {
             .map(|(menu_id, _)| *menu_id)
             .collect();
 
-        // Load menu_permissions entries
-        let all_menu_perm_entries: Vec<(i64, i64)> = menu_permissions::Entity::find()
-            .all(self.repository.conn())
-            .await
-            .map_err(|e| AppError::DatabaseError(e.to_string()))?
-            .into_iter() // ✅ into_iter()
-            .map(|row| (row.menu_id, row.permission_id))
-            .collect();
+        // Load menu_permissions entries (cache in-memory)
+        let conn = self.repository.conn().clone();
+        let all_menu_perm_entries = crate::cache::menu_permissions(|| async move {
+            menu_permissions::Entity::find()
+                .all(&conn)
+                .await
+                .map(|rows| {
+                    std::sync::Arc::new(
+                        rows.into_iter()
+                            .map(|row| (row.menu_id, row.permission_id))
+                            .collect::<Vec<(i64, i64)>>(),
+                    )
+                })
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(AppError::DatabaseError)?;
 
         let menus_with_permissions: HashSet<i64> = all_menu_perm_entries
             .iter()
@@ -335,14 +358,23 @@ impl MenuService {
         // Petakan permission_id -> code untuk izin milik yayasan user,
         // lalu cocokkan dengan kode izin dari klaim JWT.
         // Katalog permission global (code unik), tanpa filter yayasan.
-        let perm_code_by_id: std::collections::HashMap<i64, String> = permissions::Entity::find()
-            .filter(permissions::Column::DeletedAt.is_null())
-            .all(self.repository.conn())
-            .await
-            .map_err(|e| AppError::DatabaseError(e.to_string()))?
-            .into_iter()
-            .map(|row| (row.id, row.code))
-            .collect();
+        let conn = self.repository.conn().clone();
+        let perm_code_by_id = crate::cache::permission_catalog(|| async move {
+            permissions::Entity::find()
+                .filter(permissions::Column::DeletedAt.is_null())
+                .all(&conn)
+                .await
+                .map(|rows| {
+                    std::sync::Arc::new(
+                        rows.into_iter()
+                            .map(|row| (row.id, row.code))
+                            .collect::<std::collections::HashMap<i64, String>>(),
+                    )
+                })
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(AppError::DatabaseError)?;
 
         let menus_perm_matched: HashSet<i64> = all_menu_perm_entries
             .iter()
@@ -354,19 +386,26 @@ impl MenuService {
             .map(|(menu_id, _)| *menu_id)
             .collect();
 
-        // Query semua menu aktif
-        let all_menus = menus::Entity::find()
-            .filter(menus::Column::FoundationId.eq(foundation_id))
-            .filter(menus::Column::IsActive.eq(true))
-            .filter(menus::Column::DeletedAt.is_null())
-            .order_by_asc(menus::Column::ParentId)
-            .order_by_asc(menus::Column::SortOrder)
-            .all(self.repository.conn())
-            .await
-            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        // Query semua menu aktif yayasan ini (cache in-memory)
+        let conn = self.repository.conn().clone();
+        let all_menus = crate::cache::menus_of_foundation(foundation_id, || async move {
+            menus::Entity::find()
+                .filter(menus::Column::FoundationId.eq(foundation_id))
+                .filter(menus::Column::IsActive.eq(true))
+                .filter(menus::Column::DeletedAt.is_null())
+                .order_by_asc(menus::Column::ParentId)
+                .order_by_asc(menus::Column::SortOrder)
+                .all(&conn)
+                .await
+                .map(std::sync::Arc::new)
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(AppError::DatabaseError)?;
 
         let filtered = all_menus
-            .into_iter()
+            .iter()
+            .cloned()
             .filter(|menu| {
                 let role_ok =
                     !menus_with_roles.contains(&menu.id) || menus_role_matched.contains(&menu.id);
@@ -380,7 +419,7 @@ impl MenuService {
                     (Some(_), Some("global")) => true,
                     (Some(ctx), Some(menu_ctx)) => ctx == menu_ctx,
                 };
-                role_ok && perm_ok && context_ok
+                (bypass_filter || (role_ok && perm_ok)) && context_ok
             })
             .map(FlatMenu::from) // ✅ pakai From trait yang sudah diimplementasi
             .collect();

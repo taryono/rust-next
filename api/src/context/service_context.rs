@@ -1,6 +1,6 @@
 // src/context/service_context.rs
 use crate::errors::AppError;
-use crate::utils::jwt::Claims;
+use crate::utils::jwt::{is_super_role, Claims};
 use actix_web::{
     dev::Payload, error::ErrorUnauthorized, Error, FromRequest, HttpMessage, HttpRequest,
 };
@@ -73,6 +73,16 @@ impl ServiceContext {
 
     pub fn is_admin(&self) -> bool {
         self.has_role("admin") || self.has_role("super_admin")
+    }
+
+    /// Role efektif sesi ini super admin (system_owner/super_admin/
+    /// superadmin), termasuk saat login-as memakai role tersebut.
+    /// Login-as role biasa tidak ikut bypass.
+    pub fn is_super_admin(&self) -> bool {
+        match &self.as_role {
+            Some(role) => is_super_role(role),
+            None => self.roles.iter().any(|r| is_super_role(r)),
+        }
     }
 
     /// Sedang menampilkan data semua yayasan (login-as foundation_id 0).

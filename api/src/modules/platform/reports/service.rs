@@ -45,7 +45,7 @@ impl ReportService {
     fn is_owner(ctx: &ServiceContext) -> bool {
         // Hanya system_owner yang melihat semua widget; user yayasan 1
         // biasa tetap kena pembatasan role/permission widget.
-        ctx.as_role_id.is_none() && ctx.roles.iter().any(|r| r == "system_owner")
+        ctx.is_super_admin()
     }
 
     async fn pivots(&self, widget_id: i64) -> Result<(Vec<i64>, Vec<i64>), AppError> {

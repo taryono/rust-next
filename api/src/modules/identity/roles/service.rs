@@ -189,6 +189,7 @@ impl RoleService {
         self.repository
             .replace_permissions(&role, &permission_ids)
             .await?;
+        crate::cache::invalidate_menu_cache();
         Ok(RolePermissionsResponse {
             role_id,
             permission_ids,
@@ -207,6 +208,8 @@ impl RoleService {
         // e.g., cannot delete if has related roles
         // You can add repository method to check relations
 
-        self.repository.delete(id).await
+        let result = self.repository.delete(id).await;
+        crate::cache::invalidate_menu_cache();
+        result
     }
 }
