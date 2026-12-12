@@ -43,7 +43,7 @@ export default function Users() {
     updateFilters,
     refresh, // tambahkan ini untuk refresh data
   } = usePagination(api.getUsers);
-  console.log(users)
+
   // Helper functions
   const getRoleBadgeColor = (role) => {
     const colors = {
@@ -242,6 +242,7 @@ export default function Users() {
                         <tr>
                           <th>User</th>
                           <th>Email</th>
+                          <th>Yayasan</th>
                           <th>Roles</th>
                           <th className="w-1"></th>
                         </tr>
@@ -249,6 +250,7 @@ export default function Users() {
                               columns={[
                                 { key: 'name', label: 'Nama', type: 'text' },
                                 { key: 'email', label: 'Email', type: 'text' },
+                                { key: 'foundation_id', label: 'Yayasan', type: 'select', loadOptions: () => api.getFoundations('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
                               ]}
                               onSearch={(filters) => updateFilters(filters)} trailingEmpty={1}
                             />
@@ -267,6 +269,7 @@ export default function Users() {
                               </div>
                             </td>
                             <td className="text-secondary">{user.email}</td>
+                            <td className="text-secondary">{user.yayasan || '-'}</td>
                             <td>
                               {user.roles && user.roles.length > 0 ? (
                                 user.roles.map((role, idx) => (

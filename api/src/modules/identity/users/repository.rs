@@ -2,16 +2,17 @@
 // api/src/modules/users/repository.rs - Database Operations Only
 // ============================================================================
 use crate::config::database::Database;
+use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
 use crate::filters::global_search::GlobalSearch;
 use crate::modules::identity::users::dto::UserResponse;
 use crate::utils::pagination::PaginationParams;
 use entity::{
+    foundations::{self, Entity as Foundation},
     role_users::{self, Entity as RoleUser},
     roles::{self, Entity as Role},
     users::{self, Entity as User},
 };
-use sea_orm::sea_query::ExprTrait as _;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, IntoActiveModel,
     PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
@@ -54,6 +55,23 @@ impl UserRepository {
             .map_err(|e| AppError::DatabaseError(e.to_string()))
     }
 
+    /// Nama yayasan untuk sekumpulan foundation_id, satu query
+    /// untuk satu halaman data (hindari N+1 per baris).
+    pub async fn foundation_names(
+        &self,
+        ids: &[i64],
+    ) -> Result<std::collections::HashMap<i64, String>, AppError> {
+        if ids.is_empty() {
+            return Ok(std::collections::HashMap::new());
+        }
+        let rows = Foundation::find()
+            .filter(foundations::Column::Id.is_in(ids.iter().copied()))
+            .all(self.conn())
+            .await
+            .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        Ok(rows.into_iter().map(|f| (f.id, f.name)).collect())
+    }
+
     /// Find by ID
     pub async fn find_by_id(&self, id: i64) -> Result<Option<users::Model>, AppError> {
         User::find_by_id(id)
@@ -71,11 +89,7 @@ impl UserRepository {
         let mut query = User::find();
 
         // Filter by foundation_id if provided
-        query = query.filter(
-            sea_orm::Condition::any()
-                .add(sea_orm::sea_query::Expr::value(foundation_id).eq(0))
-                .add(users::Column::FoundationId.eq(foundation_id)),
-        );
+        query = query.filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)));
 
         // Pencarian global (GlobalSearch)
         let db_name = self.db.get_db_name()?;
@@ -97,21 +111,29 @@ impl UserRepository {
         .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         // Apply sorting
-        use sea_orm::{Order, QueryOrder};
+        if let Some(ref sort_by) = params.sort_by {
+            let is_desc = params.sort_order.as_deref() == Some("desc");
 
-        let order = if params.sort_order.as_deref() == Some("desc") {
-            Order::Desc
+            query = match sort_by.as_str() {
+                "name" => {
+                    if is_desc {
+                        query.order_by_desc(users::Column::Name)
+                    } else {
+                        query.order_by_asc(users::Column::Name)
+                    }
+                }
+                "created_at" => {
+                    if is_desc {
+                        query.order_by_desc(users::Column::CreatedAt)
+                    } else {
+                        query.order_by_asc(users::Column::CreatedAt)
+                    }
+                }
+                _ => query.order_by_desc(users::Column::CreatedAt),
+            };
         } else {
-            Order::Asc
-        };
-
-        let (column, order) = match params.sort_by.as_deref() {
-            Some("name") => (users::Column::Name, order),
-            Some("created_at") => (users::Column::CreatedAt, order),
-            _ => (users::Column::CreatedAt, Order::Desc),
-        };
-
-        query = query.order_by(column, order);
+            query = query.order_by_desc(users::Column::CreatedAt);
+        }
 
         // Pagination manual dengan limit + offset:
         // - total dihitung dari query yang sama (tanpa limit/offset)
@@ -128,7 +150,6 @@ impl UserRepository {
             .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         let items = query
-            .filter(users::Column::Id.ne(1))
             .limit(params.per_page())
             .offset(params.offset())
             .all(self.conn())
@@ -141,11 +162,7 @@ impl UserRepository {
     /// Find active user for a foundation
     pub async fn find_active(&self, foundation_id: i64) -> Result<Option<users::Model>, AppError> {
         User::find()
-            .filter(
-                sea_orm::Condition::any()
-                    .add(sea_orm::sea_query::Expr::value(foundation_id).eq(0))
-                    .add(users::Column::FoundationId.eq(foundation_id)),
-            )
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)))
             .filter(users::Column::IsActive.eq(1))
             .one(self.conn())
             .await
@@ -159,11 +176,7 @@ impl UserRepository {
         foundation_id: i64,
     ) -> Result<Option<users::Model>, AppError> {
         User::find()
-            .filter(
-                sea_orm::Condition::any()
-                    .add(sea_orm::sea_query::Expr::value(foundation_id).eq(0))
-                    .add(users::Column::FoundationId.eq(foundation_id)),
-            )
+            .filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(users::Column::FoundationId.eq(foundation_id)))
             .filter(users::Column::Name.eq(name))
             .one(self.conn())
             .await

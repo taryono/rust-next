@@ -120,7 +120,13 @@ impl UserService {
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
         Self::ensure_user_access(ctx, &user, true)?;
 
-        Ok(UserResponse::from(user))
+        let mut response = UserResponse::from(user);
+        let names = self
+            .repository
+            .foundation_names(&[response.foundation_id])
+            .await?;
+        response.yayasan = names.get(&response.foundation_id).cloned();
+        Ok(response)
     }
 
     /// Get all users with pagination and filters
@@ -137,7 +143,20 @@ impl UserService {
 
         let (items, total) = self.repository.find_all(&params, foundation_id).await?;
 
-        let responses: Vec<UserResponse> = items.into_iter().map(UserResponse::from).collect();
+        let mut responses: Vec<UserResponse> =
+            items.into_iter().map(UserResponse::from).collect();
+        // Nama yayasan per baris: satu query untuk semua
+        // foundation_id di halaman ini, bukan query per user.
+        let foundation_ids: Vec<i64> = responses
+            .iter()
+            .map(|r| r.foundation_id)
+            .collect::<std::collections::HashSet<_>>()
+            .into_iter()
+            .collect();
+        let names = self.repository.foundation_names(&foundation_ids).await?;
+        for response in &mut responses {
+            response.yayasan = names.get(&response.foundation_id).cloned();
+        }
 
         Ok(PaginatedResponse::new(
             responses,

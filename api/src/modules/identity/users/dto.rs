@@ -23,6 +23,10 @@ pub struct UserResponse {
     pub name: String,
     pub email: String,
     pub foundation_id: i64,
+    /// Nama yayasan (foundations.name) untuk foundation_id di atas.
+    /// Diisi service dari tabel foundations; null bila yayasan
+    /// tidak ditemukan / belum diisi pada jalur response lain.
+    pub yayasan: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -99,6 +103,7 @@ impl UserResponse {
             name: user.name.clone(),
             email: user.email.clone(),
             foundation_id: user.foundation_id.clone(),
+            yayasan: None,
             created_at: user.created_at.to_string(),
             //  Dipakai jika updated_at adalah Option (tipe: Option<DateTime>)
             // user.updated_at.as_ref().map(|dt| dt.to_string()),
@@ -115,6 +120,7 @@ impl UserResponse {
             name: user.name.clone(),
             email: user.email.clone(),
             foundation_id: user.foundation_id.clone(),
+            yayasan: None,
             created_at: user.created_at.to_string(),
             //  Dipakai jika updated_at adalah Option (tipe: Option<DateTime>)
             // user.updated_at.as_ref().map(|dt| dt.to_string()),
@@ -131,6 +137,7 @@ impl From<entity::users::Model> for UserResponse {
         Self {
             id: model.id,
             foundation_id: model.foundation_id,
+            yayasan: None,
             name: model.name,
             email: model.email,
             created_at: model.created_at.to_string(),
