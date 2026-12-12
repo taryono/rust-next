@@ -1,5 +1,6 @@
 // api/src/main.rs
 mod app_state;
+mod cache;
 mod config;
 mod context;
 mod docs;
