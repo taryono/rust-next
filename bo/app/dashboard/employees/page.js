@@ -210,9 +210,11 @@ export default function Employees() {
                         <table className="table table-vcenter card-table table-striped">
                           <thead>
                             <tr>
-                              <th>Employee</th>
-                              <th>Email</th>
-                              <th>Roles</th>
+                              <th>Nama Karyawan</th>
+                              <th>No. Karyawan</th>
+                              <th>Jabatan</th>
+                              <th>Departemen</th>
+                              <th>Tgl Masuk</th>
                               <th className="w-1"></th>
                             </tr>
                             <ColumnFilterRow
@@ -239,7 +241,10 @@ export default function Employees() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="text-secondary">{employee.email}</td> 
+                                <td className="text-secondary">{employee.employee_number || '-'}</td>
+                                <td className="text-secondary">{employee.position_id ?? '-'}</td>
+                                <td className="text-secondary">{employee.department_id ?? '-'}</td>
+                                <td className="text-secondary">{employee.hire_date || '-'}</td>
                                 <td>
                                   <div className="btn-list flex-nowrap">
                                     <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-employee', employee, refresh)}>

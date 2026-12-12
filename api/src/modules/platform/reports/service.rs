@@ -1,6 +1,6 @@
 // Reporting grafik: widget + pembatasan role/permission di database
 // (seperti menu), agregasi data per key di kode.
-use super::dto::{ChartDataResponse, ChartDataset, WidgetRequest, WidgetResponse};
+use super::dto::{ChartDataQuery, ChartDataResponse, ChartDataset, WidgetRequest, WidgetResponse};
 use crate::config::database::Database;
 use crate::context::service_context::ServiceContext;
 use crate::errors::AppError;
@@ -342,7 +342,39 @@ impl ReportService {
         &self,
         ctx: &ServiceContext,
         key: &str,
+        query: &ChartDataQuery,
     ) -> Result<ChartDataResponse, AppError> {
+        // Filter tanggal opsional: from/to format YYYY-MM-DD (inklusif).
+        // Kolom tanggal per grafik: siswa = enrollment_date, karyawan = hire_date,
+        // pendaftar = date_in, notifikasi = created_at. Baris tanpa tanggal
+        // hanya ikut bila tidak ada filter.
+        let valid_date = |v: &Option<String>| -> Result<Option<String>, AppError> {
+            match v {
+                None => Ok(None),
+                Some(d) if chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok() => {
+                    Ok(Some(d.clone()))
+                }
+                Some(d) => Err(AppError::ValidationError(format!(
+                    "Format tanggal '{d}' harus YYYY-MM-DD"
+                ))),
+            }
+        };
+        let from = valid_date(&query.from)?;
+        let to = valid_date(&query.to)?;
+        // Klausa rentang untuk kolom tanggal `col`; nilai di-bind sebagai parameter.
+        let range = |col: &str| -> (String, Vec<sea_orm::Value>) {
+            let mut sql = String::new();
+            let mut vals: Vec<sea_orm::Value> = Vec::new();
+            if let Some(f) = &from {
+                sql.push_str(&format!(" AND {col} >= ?"));
+                vals.push(f.clone().into());
+            }
+            if let Some(t) = &to {
+                sql.push_str(&format!(" AND {col} < DATE_ADD(?, INTERVAL 1 DAY)"));
+                vals.push(t.clone().into());
+            }
+            (sql, vals)
+        };
         // Data hanya untuk widget yang boleh dilihat user ini.
         let visible = self.my_widgets(ctx).await?;
         if !visible.iter().any(|w| w.key == key) {
@@ -351,15 +383,20 @@ impl ReportService {
             ));
         }
         let fid = ctx.foundation_id; // 0 = semua yayasan
+        let (s_range, s_range_vals) = range("s.enrollment_date");
         let (labels, data, label) = match key {
             "siswa_per_unit" => {
                 let (l, d) = self
                     .query_labels_values(
-                        "SELECT COALESCE(u.name, 'Tanpa Unit') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
+                        &format!("SELECT COALESCE(u.name, 'Tanpa Unit') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
                          FROM students s LEFT JOIN units u ON u.id = s.unit_id \
-                         WHERE s.deleted_at IS NULL AND (? = 0 OR s.foundation_id = ?) \
-                         GROUP BY label ORDER BY value DESC",
-                        vec![fid.into(), fid.into()],
+                         WHERE s.deleted_at IS NULL AND (? = 0 OR s.foundation_id = ?){s_range} \
+                         GROUP BY label ORDER BY value DESC"),
+                        {
+                            let mut v: Vec<sea_orm::Value> = vec![fid.into(), fid.into()];
+                            v.extend(s_range_vals.clone());
+                            v
+                        },
                     )
                     .await?;
                 (l, d, "Siswa")
@@ -367,48 +404,74 @@ impl ReportService {
             "siswa_per_kelas" => {
                 let (l, d) = self
                     .query_labels_values(
-                        "SELECT COALESCE(c.name, 'Tanpa Kelas') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
+                        &format!("SELECT COALESCE(c.name, 'Tanpa Kelas') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
                          FROM students s LEFT JOIN classes c ON c.id = s.class_id \
-                         WHERE s.deleted_at IS NULL AND (? = 0 OR s.foundation_id = ?) \
-                         GROUP BY label ORDER BY value DESC",
-                        vec![fid.into(), fid.into()],
+                         WHERE s.deleted_at IS NULL AND (? = 0 OR s.foundation_id = ?){s_range} \
+                         GROUP BY label ORDER BY value DESC"),
+                        {
+                            let mut v: Vec<sea_orm::Value> = vec![fid.into(), fid.into()];
+                            v.extend(s_range_vals.clone());
+                            v
+                        },
                     )
                     .await?;
                 (l, d, "Siswa")
             }
             "karyawan_per_unit" => {
+                let (e_range, e_range_vals) = range("e.hire_date");
                 let (l, d) = self
                     .query_labels_values(
-                        "SELECT COALESCE(u.name, 'Tanpa Unit') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
+                        &format!("SELECT COALESCE(u.name, 'Tanpa Unit') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
                          FROM employees e LEFT JOIN units u ON u.id = e.unit_id \
-                         WHERE e.deleted_at IS NULL AND (? = 0 OR e.foundation_id = ?) \
-                         GROUP BY label ORDER BY value DESC",
-                        vec![fid.into(), fid.into()],
+                         WHERE e.deleted_at IS NULL AND (? = 0 OR e.foundation_id = ?){e_range} \
+                         GROUP BY label ORDER BY value DESC"),
+                        {
+                            let mut v: Vec<sea_orm::Value> = vec![fid.into(), fid.into()];
+                            v.extend(e_range_vals);
+                            v
+                        },
                     )
                     .await?;
                 (l, d, "Karyawan")
             }
             "pendaftar_per_bulan" => {
+                // Tanpa filter tanggal: 12 bulan terakhir seperti sebelumnya.
+                let (a_range, a_range_vals) = if from.is_none() && to.is_none() {
+                    (
+                        " AND date_in >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)".to_string(),
+                        Vec::new(),
+                    )
+                } else {
+                    range("date_in")
+                };
                 let (l, d) = self
                     .query_labels_values(
-                        "SELECT DATE_FORMAT(date_in, '%Y-%m') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
+                        &format!("SELECT DATE_FORMAT(date_in, '%Y-%m') AS label, CAST(COUNT(*) AS DOUBLE) AS value \
                          FROM applicants \
-                         WHERE deleted_at IS NULL AND (? = 0 OR foundation_id = ?) \
-                           AND date_in >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) \
-                         GROUP BY label ORDER BY label",
-                        vec![fid.into(), fid.into()],
+                         WHERE deleted_at IS NULL AND (? = 0 OR foundation_id = ?){a_range} \
+                         GROUP BY label ORDER BY label"),
+                        {
+                            let mut v: Vec<sea_orm::Value> = vec![fid.into(), fid.into()];
+                            v.extend(a_range_vals);
+                            v
+                        },
                     )
                     .await?;
                 (l, d, "Pendaftar")
             }
             "notifikasi_per_status" => {
+                let (n_range, n_range_vals) = range("created_at");
                 let (l, d) = self
                     .query_labels_values(
-                        "SELECT status AS label, CAST(COUNT(*) AS DOUBLE) AS value \
+                        &format!("SELECT status AS label, CAST(COUNT(*) AS DOUBLE) AS value \
                          FROM notification_logs \
-                         WHERE (? = 0 OR foundation_id = ?) \
-                         GROUP BY label ORDER BY value DESC",
-                        vec![fid.into(), fid.into()],
+                         WHERE (? = 0 OR foundation_id = ?){n_range} \
+                         GROUP BY label ORDER BY value DESC"),
+                        {
+                            let mut v: Vec<sea_orm::Value> = vec![fid.into(), fid.into()];
+                            v.extend(n_range_vals);
+                            v
+                        },
                     )
                     .await?;
                 (l, d, "Notifikasi")

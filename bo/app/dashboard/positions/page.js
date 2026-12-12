@@ -220,7 +220,7 @@ export default function Positions() {
                               columns={[
                                 { key: 'name', label: 'Nama Jabatan', type: 'text' },
                               ]}
-                              onSearch={(filters) => updateFilters(filters)}
+                              onSearch={(filters) => updateFilters(filters)} trailingEmpty={2}
                             />
                           </thead>
                           <tbody>

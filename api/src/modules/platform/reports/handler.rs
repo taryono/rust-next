@@ -1,4 +1,4 @@
-use super::dto::WidgetRequest;
+use super::dto::{ChartDataQuery, WidgetRequest};
 use crate::app_state::AppState;
 use crate::context::ServiceContext;
 use crate::errors::AppError;
@@ -46,9 +46,9 @@ pub async fn delete_widget(app_state: web::Data<AppState>, ctx: ServiceContext, 
     Ok(HttpResponse::Ok().json(ApiResponse::success("Widget dihapus")))
 }
 
-#[utoipa::path(get, path = "/api/reports/data/{key}",
-    responses((status = 200, description = "Data grafik labels + datasets")),
+#[utoipa::path(get, path = "/api/reports/data/{key}", params(ChartDataQuery),
+    responses((status = 200, description = "Data grafik labels + datasets, filter tanggal opsional ?from=YYYY-MM-DD&to=YYYY-MM-DD")),
     security(("bearer_auth" = [])), tag = "Reports")]
-pub async fn chart_data(app_state: web::Data<AppState>, ctx: ServiceContext, path: web::Path<String>) -> Result<HttpResponse, AppError> {
-    Ok(HttpResponse::Ok().json(ApiResponse::success(app_state.report_service.chart_data(&ctx, &path.into_inner()).await?)))
+pub async fn chart_data(app_state: web::Data<AppState>, ctx: ServiceContext, path: web::Path<String>, query: web::Query<ChartDataQuery>) -> Result<HttpResponse, AppError> {
+    Ok(HttpResponse::Ok().json(ApiResponse::success(app_state.report_service.chart_data(&ctx, &path.into_inner(), &query.into_inner()).await?)))
 }

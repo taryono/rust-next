@@ -194,7 +194,7 @@ export default function Permissions() {
                                 { key: 'name', label: 'Nama Permission', type: 'text' },
                                 { key: 'code', label: 'Kode', type: 'text' },
                               ]}
-                              onSearch={(filters) => updateFilters(filters)}
+                              onSearch={(filters) => updateFilters(filters)} trailingEmpty={1}
                             />
                           </thead>
                           <tbody>

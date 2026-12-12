@@ -90,7 +90,7 @@ export default function NotificationLogsPage() {
                           },
                           { key: 'created_at', label: 'Waktu', type: 'date' },
                         ]}
-                        onSearch={(filters) => updateFilters(filters)}
+                        onSearch={(filters) => updateFilters(filters)} trailingEmpty={2}
                       />
                     </thead>
                     <tbody>

@@ -12,7 +12,7 @@ import { useState, useEffect } from 'react';
  * onSearch(filters) hanya dipanggil saat tombol Cari diklik (atau Enter),
  * bukan live search, agar server tidak terbebani request per ketikan.
  */
-export default function ColumnFilterRow({ columns, onSearch, leadingEmpty = 0 }) {
+export default function ColumnFilterRow({ columns, onSearch, leadingEmpty = 0, trailingEmpty = 0 }) {
   const [values, setValues] = useState({});
   const [optionsMap, setOptionsMap] = useState({});
 
@@ -87,6 +87,9 @@ export default function ColumnFilterRow({ columns, onSearch, leadingEmpty = 0 })
             />
           )}
         </th>
+      ))}
+      {Array.from({ length: trailingEmpty }).map((_, i) => (
+        <th key={`trail-${i}`} className="py-1"></th>
       ))}
       <th className="py-1">
         <div className="btn-list flex-nowrap">

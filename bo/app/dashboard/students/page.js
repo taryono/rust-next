@@ -117,7 +117,7 @@ export default function Students() {
                           { key: 'enrollment_date', label: 'Tanggal Masuk', type: 'date' },
                           { key: 'parent_name', label: 'Orang Tua', type: 'text' },
                         ]}
-                        onSearch={(filters) => updateFilters(filters)}
+                        onSearch={(filters) => updateFilters(filters)} trailingEmpty={2}
                       />
                     </thead>
                     <tbody>

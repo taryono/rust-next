@@ -200,9 +200,11 @@ export default function Semesters() {
                         <table className="table table-vcenter card-table table-striped">
                           <thead>
                             <tr>
-                              <th>Semester</th>
-                              <th>Email</th>
-                              <th>Roles</th>
+                              <th>Nama Semester</th>
+                              <th>Tahun</th>
+                              <th>Tanggal Mulai</th>
+                              <th>Tanggal Selesai</th>
+                              <th>Status</th>
                               <th className="w-1"></th>
                             </tr>
                             <ColumnFilterRow
@@ -229,7 +231,10 @@ export default function Semesters() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="text-secondary">{semester.email}</td> 
+                                <td className="text-secondary">{semester.year ?? '-'}</td>
+                                <td className="text-secondary">{semester.start_date || '-'}</td>
+                                <td className="text-secondary">{semester.end_date || '-'}</td>
+                                <td>{semester.is_active ? <span className="badge bg-green-lt">Aktif</span> : <span className="badge bg-secondary-lt">Tidak Aktif</span>}</td>
                                 <td>
                                   <div className="btn-list flex-nowrap">
                                     <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-semester', semester, refresh)}>

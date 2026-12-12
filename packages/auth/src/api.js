@@ -294,7 +294,7 @@ export const api = {
     createReportWidget: (data) => axiosInstance.post('/api/reports/widgets', data),
     updateReportWidget: (id, data) => axiosInstance.put(`/api/reports/widgets/${id}`, data),
     deleteReportWidget: (id) => axiosInstance.delete(`/api/reports/widgets/${id}`),
-    getReportData: (key) => axiosInstance.get(`/api/reports/data/${key}`),
+    getReportData: (key, params) => axiosInstance.get(`/api/reports/data/${key}`, { params }),
     getCalendarEvents: (params = '') => axiosInstance.get(`/api/calendar/events${params}`),
     createCalendarEvent: (data) => axiosInstance.post('/api/calendar/events', data),
     updateCalendarEvent: (id, data) => axiosInstance.put(`/api/calendar/events/${id}`, data),

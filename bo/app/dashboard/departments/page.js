@@ -161,11 +161,11 @@ export default function Departments() {
                                 <div className="card-body">
                                   <div className="d-flex align-items-center mb-3">
                                     <span className={`avatar avatar-lg rounded me-3 ${getAvatarColor(index)}`}>
-                                      {getInitials(department.code)}
+                                      {getInitials(department.name)}
                                     </span>
                                     <div className="flex-fill"> 
                                       <div className="font-weight-medium">{department.name}</div>
-                                      <div className="text-secondary small">{department.description}</div>
+                                      <div className="text-secondary small">{department.created_at ? new Date(department.created_at).toLocaleDateString('id-ID') : ''}</div>
                                     </div>
                                   </div> 
                                 </div>
@@ -181,14 +181,16 @@ export default function Departments() {
                         <table className="table table-vcenter card-table table-striped">
                           <thead>
                             <tr>
-                              <th>Code</th>
-                              <th>Name</th>
-                              <th>Description</th> 
+                              <th className="w-1">No</th>
+                              <th>Nama Departemen</th>
+                              <th>Tanggal Dibuat</th>
                               <th className="w-1"></th>
                             </tr>
                             <ColumnFilterRow
+                              leadingEmpty={1}
                               columns={[
                                 { key: 'name', label: 'Nama Departemen', type: 'text' },
+                                { key: 'created_at', label: 'Tanggal Dibuat', type: 'date' },
                               ]}
                               onSearch={(filters) => updateFilters(filters)}
                             />
@@ -196,7 +198,7 @@ export default function Departments() {
                           <tbody>
                             {departments.map((department, index) => (
                               <tr key={department.id}>
-                                <td className="text-secondary">{department.code}</td>
+                                <td className="text-secondary">{index + 1}</td>
                                 <td>
                                   <div className="d-flex py-1 align-items-center">
                                     <span className={`avatar avatar-sm me-2 ${getAvatarColor(index)}`}>
@@ -207,7 +209,7 @@ export default function Departments() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="text-secondary">{department.description}</td>
+                                <td className="text-secondary">{department.created_at ? new Date(department.created_at).toLocaleDateString('id-ID') : '-'}</td>
                                  
                                 <td>
                                   <div className="btn-list flex-nowrap">

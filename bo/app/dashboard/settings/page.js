@@ -181,9 +181,10 @@ export default function Settings() {
                         <table className="table table-vcenter card-table table-striped">
                           <thead>
                             <tr>
-                              <th>Setting</th>
-                              <th>Email</th>
-                              <th>Roles</th>
+                              <th>Nama Pengaturan</th>
+                              <th>Tahun Ajaran</th>
+                              <th>Unit</th>
+                              <th>Tanggal Mulai</th>
                               <th className="w-1"></th>
                             </tr>
                             <ColumnFilterRow
@@ -209,7 +210,9 @@ export default function Settings() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="text-secondary">{setting.email}</td> 
+                                <td className="text-secondary">{setting.academic_year_id ?? '-'}</td>
+                                <td className="text-secondary">{setting.unit_id ?? '-'}</td>
+                                <td className="text-secondary">{setting.start_date || '-'}</td>
                                 <td>
                                   <div className="btn-list flex-nowrap">
                                     <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-setting', setting, refresh)}>

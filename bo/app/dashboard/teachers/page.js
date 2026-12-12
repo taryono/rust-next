@@ -209,9 +209,10 @@ export default function Teachers() {
                         <table className="table table-vcenter card-table table-striped">
                           <thead>
                             <tr>
-                              <th>Teacher</th>
-                              <th>Name</th>
-                              <th>Alamat</th>
+                              <th>Nama Guru</th>
+                              <th>NIK</th>
+                              <th>No. Pegawai</th>
+                              <th>Tgl Masuk</th>
                               <th className="w-1"></th>
                             </tr>
                             <ColumnFilterRow
@@ -237,18 +238,9 @@ export default function Teachers() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="text-secondary">{teacher.address}</td>
-                                <td>
-                                  {teacher.roles && teacher.roles.length > 0 ? (
-                                    teacher.roles.map((role, idx) => (
-                                      <span key={idx} className={`badge ${getRoleBadgeColor(role)} me-1`}>
-                                        {role}
-                                      </span>
-                                    ))
-                                  ) : (
-                                    <span className="badge bg-secondary-outline">-</span>
-                                  )}
-                                </td>
+                                <td className="text-secondary">{teacher.nik || '-'}</td>
+                                <td className="text-secondary">{teacher.employee_number || '-'}</td>
+                                <td className="text-secondary">{teacher.hire_date || '-'}</td>
                                 <td>
                                   <div className="btn-list flex-nowrap">
                                     <button className="btn btn-sm btn-icon btn-ghost-primary" onClick={() => openModal('add-teacher', teacher, refresh)}>

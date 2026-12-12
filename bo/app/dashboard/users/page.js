@@ -250,7 +250,7 @@ export default function Users() {
                                 { key: 'name', label: 'Nama', type: 'text' },
                                 { key: 'email', label: 'Email', type: 'text' },
                               ]}
-                              onSearch={(filters) => updateFilters(filters)}
+                              onSearch={(filters) => updateFilters(filters)} trailingEmpty={1}
                             />
                       </thead>
                       <tbody>

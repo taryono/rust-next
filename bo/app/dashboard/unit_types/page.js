@@ -190,7 +190,7 @@ export default function UnitTypes() {
                               columns={[
                                 { key: 'name', label: 'Nama Tipe Unit', type: 'text' },
                               ]}
-                              onSearch={(filters) => updateFilters(filters)}
+                              onSearch={(filters) => updateFilters(filters)} trailingEmpty={2}
                             />
                           </thead>
                           <tbody>

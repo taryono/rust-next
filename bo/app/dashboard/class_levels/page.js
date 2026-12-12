@@ -194,7 +194,7 @@ export default function ClassLevels() {
                                 { key: 'name', label: 'Jenjang Kelas', type: 'text' },
                                 { key: 'created_at', label: 'Dibuat', type: 'date' },
                               ]}
-                              onSearch={(filters) => updateFilters(filters)}
+                              onSearch={(filters) => updateFilters(filters)} trailingEmpty={1}
                             />
                       </thead>
                       <tbody>

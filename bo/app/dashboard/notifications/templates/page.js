@@ -209,7 +209,7 @@ export default function NotificationTemplatesPage() {
                         options: [{ id: '1', name: 'Aktif' }, { id: '0', name: 'Nonaktif' }],
                       },
                     ]}
-                    onSearch={(filters) => updateFilters(filters)}
+                    onSearch={(filters) => updateFilters(filters)} trailingEmpty={2}
                   />
                 </thead>
                 <tbody>
