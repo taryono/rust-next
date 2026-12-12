@@ -173,6 +173,9 @@ pub async fn get_my_menus(
             &ctx.permissions,
             query.context.as_deref(),
             ctx.as_role_id,
+            // Super admin melihat semua menu aktif tanpa filter
+            // role/permission.
+            ctx.is_super_admin(),
         )
         .await?;
 

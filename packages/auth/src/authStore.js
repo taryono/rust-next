@@ -223,17 +223,8 @@ const useAuthStore = create((set, get) => ({
       }
       return menus;
     } catch (err) {
-      console.warn('Gagal mengambil menu user:', err.message);
-      let menus = get().menus;
-      if (!menus?.length) {
-        try {
-          menus = JSON.parse(localStorage.getItem(MENUS_STORAGE_KEY)) || [];
-        } catch {
-          menus = [];
-        }
-        set({ menus });
-      }
-      return menus;
+      console.warn('Gagal mengambil menu user:', err);
+      return get().menus;
     }
   },
 

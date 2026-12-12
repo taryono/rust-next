@@ -239,6 +239,7 @@ impl MenuService {
         permission_codes: &[String],
         context: Option<&str>,
         as_role_id: Option<i64>,
+        bypass_filter: bool,
     ) -> Result<Vec<Box<MenuTree>>, AppError> {
         // Saat login-as role, pembatasan menu berbasis role harus
         // memakai role yang sedang dipakai, bukan role asli user.
@@ -253,7 +254,7 @@ impl MenuService {
         // role_permissions tanpa scope yayasan dan tanpa izin langsung,
         // sehingga menu bisa berbeda dari klaim JWT.)
         let mut flat_menus = self
-            .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id, context)
+            .get_filtered_flat_menus(&user_role_ids, permission_codes, foundation_id, context, bypass_filter)
             .await?;
 
         // Struktur menu yayasan utama (1) menjadi template untuk
@@ -263,7 +264,7 @@ impl MenuService {
         // yayasan + role terpilih.
         if foundation_id != 1 {
             let template = self
-                .get_filtered_flat_menus(&user_role_ids, permission_codes, 1, context)
+                .get_filtered_flat_menus(&user_role_ids, permission_codes, 1, context, bypass_filter)
                 .await?;
             let own_keys: std::collections::HashSet<String> =
                 flat_menus.iter().map(|m| m.key.clone()).collect();
@@ -297,6 +298,7 @@ impl MenuService {
         permission_codes: &[String],
         foundation_id: i64,
         context: Option<&str>,
+        bypass_filter: bool,
     ) -> Result<Vec<FlatMenu>, AppError> {
         // Load menu_roles entries
         let all_menu_role_entries: Vec<(i64, i64)> = menu_roles::Entity::find()
@@ -380,7 +382,7 @@ impl MenuService {
                     (Some(_), Some("global")) => true,
                     (Some(ctx), Some(menu_ctx)) => ctx == menu_ctx,
                 };
-                role_ok && perm_ok && context_ok
+                (bypass_filter || (role_ok && perm_ok)) && context_ok
             })
             .map(FlatMenu::from) // ✅ pakai From trait yang sudah diimplementasi
             .collect();

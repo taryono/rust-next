@@ -4,6 +4,13 @@ use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation}
 use serde::{Deserialize, Serialize};
 use std::env;
 
+/// Role super admin: akses penuh tanpa cek permission, termasuk
+/// saat login-as memakai role ini. Login-as role biasa tetap
+/// dibatasi persis role tersebut (itu tujuan simulasi login-as).
+pub fn is_super_role(code: &str) -> bool {
+    matches!(code, "system_owner" | "super_admin" | "superadmin")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
@@ -199,5 +206,14 @@ impl Claims {
 
     pub fn has_permission(&self, code: &str) -> bool {
         self.permission_codes().iter().any(|c| c == code)
+    }
+
+    /// Role efektif sesi ini super admin (role asli, atau role
+    /// login-as bila sedang login-as).
+    pub fn is_super_admin(&self) -> bool {
+        match &self.as_role {
+            Some(role) => is_super_role(role),
+            None => self.roles.iter().any(|r| is_super_role(r)),
+        }
     }
 }

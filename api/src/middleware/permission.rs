@@ -139,8 +139,12 @@ where
             let path = req.path().to_string();
             let method = req.method().clone();
 
-            let owner_full_access =
-                claims.can_cross_foundation && claims.as_role_id.is_none();
+            // Super admin selalu akses penuh tanpa cek permission,
+            // termasuk login-as memakai role super admin. Owner
+            // yayasan 1 tanpa login-as role juga akses penuh;
+            // login-as role biasa dibatasi role tersebut.
+            let owner_full_access = claims.is_super_admin()
+                || (claims.can_cross_foundation && claims.as_role_id.is_none());
             let owner_tooling = claims.can_cross_foundation
                 && method == Method::GET
                 && (path == "/api/foundations" || path == "/api/roles");

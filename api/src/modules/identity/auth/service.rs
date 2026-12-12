@@ -33,7 +33,7 @@ impl Session {
             home_foundation_id: user_foundation_id,
             // Lintas yayasan khusus system_owner / user yayasan 1.
             can_cross_foundation: user_foundation_id == 1
-                || roles.iter().any(|r| r == "system_owner"),
+                || roles.iter().any(|r| crate::utils::jwt::is_super_role(r)),
             as_foundation_id: None,
             as_role_id: None,
             as_role: None,
