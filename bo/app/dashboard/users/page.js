@@ -43,7 +43,7 @@ export default function Users() {
     updateFilters,
     refresh, // tambahkan ini untuk refresh data
   } = usePagination(api.getUsers);
-
+  console.log(users)
   // Helper functions
   const getRoleBadgeColor = (role) => {
     const colors = {

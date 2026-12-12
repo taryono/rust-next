@@ -161,7 +161,12 @@ export default function Permissions() {
                                       {getInitials(permission.code)}
                                     </span>
                                     <div className="flex-fill">
-                                      <div className="text-secondary small">{permission.name}</div>
+                                      <div className="text-secondary small d-flex">
+                                         <div>
+                                            <div className="fw-semibold">{permission.name}</div>
+                                            <div className="text-secondary small font-monospace">{permission.code}</div>
+                                        </div>
+                                      </div>
                                       <div className="font-weight-medium">{permission.description}</div>
                                     </div>
                                   </div>
@@ -185,8 +190,8 @@ export default function Permissions() {
                           <thead>
                             <tr>
                               <th>Permission</th>
-                              <th>Email</th>
-                              <th>Roles</th>
+                              <th>Code</th>
+                              <th>Keterangan</th>
                               <th className="w-1"></th>
                             </tr>
                             <ColumnFilterRow
@@ -210,7 +215,7 @@ export default function Permissions() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="text-secondary">{permission.email}</td>
+                                <td className="text-secondary">{permission.code}</td>
                                 <td>
                                   {permission.roles && permission.roles.length > 0 ? (
                                     permission.roles.map((role, idx) => (
@@ -219,7 +224,7 @@ export default function Permissions() {
                                       </span>
                                     ))
                                   ) : (
-                                    <span className="badge bg-secondary-outline">No roles</span>
+                                    <span className="badge bg-secondary-outline">No description</span>
                                   )}
                                 </td>
                                 <td>

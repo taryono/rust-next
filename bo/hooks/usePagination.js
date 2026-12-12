@@ -6,7 +6,7 @@ export function usePagination(fetchFunction, initialParams = {}) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  console.log(user)
+  // console.log(user)
   const [pagination, setPagination] = useState({
     page: 1,
     perPage: 10,
