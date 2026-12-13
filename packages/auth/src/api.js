@@ -182,6 +182,28 @@ axiosInstance.interceptors.response.use(
     }
 );
 
+
+// Ambil SEMUA baris dari endpoint list berhalaman. Backend membatasi
+// per_page maks 100 (utils/pagination.rs clamp 1..100), jadi satu request
+// per_page=100 memotong data di atas 100 baris — katalog permission saja
+// 176 kode. fetchPage menerima query string "?page=N&per_page=100".
+// Menangani dua bentuk respons: envelope {data:{data,pagination}} dan
+// PaginatedResponse polos {data,pagination}.
+export const fetchAllPages = async (fetchPage) => {
+    const all = [];
+    let page = 1;
+    for (;;) {
+        const response = await fetchPage(`?page=${page}&per_page=100`);
+        const body = response?.data && !Array.isArray(response.data) ? response.data : response;
+        const rows = Array.isArray(body?.data) ? body.data : [];
+        all.push(...rows);
+        const totalPages = body?.pagination?.totalPages ?? body?.pagination?.total_pages;
+        if (totalPages ? page >= totalPages : rows.length < 100) break;
+        page += 1;
+    }
+    return all;
+};
+
 // API methods
 export const api = {
     // Auth
@@ -247,7 +269,7 @@ export const api = {
     deleteUnit: (id) => axiosInstance.delete(`/api/units/${id}`),   // unit → units
 
     // UnitTypes 
-    getUnitTypes: () => axiosInstance.get('/api/unit-types'),
+    getUnitTypes: (params = '') => axiosInstance.get(`/api/unit-types${params}`),
     getUnitTypeById: (id) => axiosInstance.get(`/api/unit-types/${id}`),
     createUnitType: (data) => axiosInstance.post('/api/unit-types', data),
     updateUnitType: (id, data) => axiosInstance.put(`/api/unit-types/${id}`, data),

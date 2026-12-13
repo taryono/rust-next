@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError,alertConfirm,alertSuccess } from '@/lib/alert';
 import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
@@ -189,8 +189,8 @@ export default function Units() {
                             <ColumnFilterRow
                               columns={[
                                 { key: 'name', label: 'Nama Unit', type: 'text' },
-                                { key: 'unit_type_id', label: 'Tipe Unit', type: 'select', loadOptions: () => api.getUnitTypes().then((r) => (r?.data?.data || r?.data || [])) },
-                                { key: 'class_level_id', label: 'Jenjang', type: 'select', loadOptions: () => api.getClassLevels('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'unit_type_id', label: 'Tipe Unit', type: 'select', loadOptions: () => fetchAllPages((q) => api.getUnitTypes(q)) },
+                                { key: 'class_level_id', label: 'Jenjang', type: 'select', loadOptions: () => fetchAllPages((q) => api.getClassLevels(q)) },
                               ]}
                               onSearch={(filters) => updateFilters(filters)}
                             />

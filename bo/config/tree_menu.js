@@ -150,5 +150,20 @@ const treeMenuConfig = [
     menuContext: 'system_owner',
     href: '/dashboard/calendar',
   }
+,
+  {
+    key: 'academic_years',
+    label: 'Tahun Ajaran',
+    icon: 'ti ti-calendar-stats',
+    menuContext: 'system_owner',
+    href: '/dashboard/academic_years',
+  },
+  {
+    key: 'class_levels',
+    label: 'Jenjang Kelas',
+    icon: 'ti ti-layers',
+    menuContext: 'system_owner',
+    href: '/dashboard/class_levels',
+  }
 ];
 export default treeMenuConfig;

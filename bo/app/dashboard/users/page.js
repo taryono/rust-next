@@ -3,7 +3,7 @@
 
 import { useState,useEffect } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError, alertSuccess } from '@/lib/alert';
 import { showConfirm } from '@/lib/toast';
 import { usePagination } from '@/hooks/usePagination';
@@ -250,7 +250,7 @@ export default function Users() {
                               columns={[
                                 { key: 'name', label: 'Nama', type: 'text' },
                                 { key: 'email', label: 'Email', type: 'text' },
-                                { key: 'foundation_id', label: 'Yayasan', type: 'select', loadOptions: () => api.getFoundations('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'foundation_id', label: 'Yayasan', type: 'select', loadOptions: () => fetchAllPages((q) => api.getFoundations(q)) },
                               ]}
                               onSearch={(filters) => updateFilters(filters)} trailingEmpty={1}
                             />

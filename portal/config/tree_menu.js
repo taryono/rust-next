@@ -150,5 +150,13 @@ const treeMenuConfig = [
     menuContext: 'system_owner',
     href: '/dashboard/calendar',
   }
+,
+  {
+    key: 'academic_years_portal',
+    label: 'Tahun Ajaran',
+    icon: 'ti ti-calendar-stats',
+    menuContext: 'global',
+    href: '/dashboard/academic_years',
+  }
 ];
 export default treeMenuConfig;

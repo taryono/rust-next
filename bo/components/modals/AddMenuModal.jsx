@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertSuccess, alertError } from '@/lib/alert';
 import FormSection from '@/components/ui/FormSection';
 
@@ -29,13 +29,6 @@ const FormInput = ({ label, error, children, required = false, hint }) => (
   </div>
 );
 
-// Respons list backend ada yang envelope {success,data:{data,pagination}}
-// dan ada yang PaginatedResponse polos {data,pagination}.
-const extractList = (response) => {
-  const body = response?.data && !Array.isArray(response.data) ? response.data : response;
-  return Array.isArray(body?.data) ? body.data : [];
-};
-
 const slugify = (text) =>
   text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
@@ -60,14 +53,16 @@ export default function AddMenuModal({ data, onClose, onSuccess }) {
   useEffect(() => {
     (async () => {
       try {
-        const [menusRes, rolesRes, permsRes] = await Promise.all([
-          api.getMenus('?page=1&per_page=100'),
-          api.getRoles('?page=1&per_page=100'),
-          api.getPermissions('?page=1&per_page=100'),
+        // fetchAllPages: katalog permission >100 kode, satu halaman
+        // per_page=100 akan memotong checkbox permission.
+        const [menus, roles, perms] = await Promise.all([
+          fetchAllPages((q) => api.getMenus(q)),
+          fetchAllPages((q) => api.getRoles(q)),
+          fetchAllPages((q) => api.getPermissions(q)),
         ]);
-        setParentOptions(extractList(menusRes).filter((m) => m.id !== data?.id));
-        setRoles(extractList(rolesRes));
-        setPermissions(extractList(permsRes));
+        setParentOptions(menus.filter((m) => m.id !== data?.id));
+        setRoles(roles);
+        setPermissions(perms);
       } catch (err) {
         console.warn('Gagal memuat opsi menu/role/permission:', err);
       }

@@ -55,7 +55,10 @@ VALUES
   (132, 'notification_type_settings', 'Kelola Jenis Pengiriman', 1, '/dashboard/notifications/type-settings', 'ti ti-adjustments', 127, 5, 'bo', 1),
   (133, 'reports', 'Reporting', 1, '/dashboard/reports', 'ti ti-chart-bar', NULL, 13, 'bo', 1),
   (134, 'report_widgets', 'Kelola Grafik', 1, '/dashboard/reports/widgets', 'ti ti-adjustments-horizontal', NULL, 14, 'bo', 1),
-  (135, 'calendar', 'Kalender Event', 1, '/dashboard/calendar', 'ti ti-calendar-event', NULL, 15, 'bo', 1)
+  (135, 'calendar', 'Kalender Event', 1, '/dashboard/calendar', 'ti ti-calendar-event', NULL, 15, 'bo', 1),
+  (136, 'academic_years', 'Tahun Ajaran', 1, '/dashboard/academic_years', 'ti ti-calendar-stats', NULL, 16, 'bo', 1),
+  (137, 'class_levels', 'Jenjang Kelas', 1, '/dashboard/class_levels', 'ti ti-layers', NULL, 17, 'bo', 1),
+  (138, 'academic_years_portal', 'Tahun Ajaran', 1, '/dashboard/academic_years', 'ti ti-calendar-stats', NULL, 2, 'portal', 1)
 ON DUPLICATE KEY UPDATE
   `label` = VALUES(`label`),
   `href` = VALUES(`href`),

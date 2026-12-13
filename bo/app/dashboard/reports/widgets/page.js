@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError, alertConfirm, alertSuccess } from '@/lib/alert';
 import Loader from '@/components/ui/Loader';
 import CardHeader from '@/components/ui/CardHeader';
@@ -14,10 +14,6 @@ const KEYS = [
 const EMPTY = {
   key: 'siswa_per_unit', title: '', chart_type: 'bar', sort_order: 0,
   is_active: true, role_ids: [], permission_ids: [],
-};
-const listOf = (res) => {
-  const body = res?.data && !Array.isArray(res.data) ? res.data : res;
-  return body?.data || (Array.isArray(body) ? body : []);
 };
 
 export default function ReportWidgetsPage() {
@@ -37,8 +33,8 @@ export default function ReportWidgetsPage() {
 
   useEffect(() => {
     load();
-    api.getRoles('?page=1&per_page=100').then((res) => setRoles(listOf(res))).catch(() => {});
-    api.getPermissions('?page=1&per_page=100').then((res) => setPermissions(listOf(res))).catch(() => {});
+    fetchAllPages((q) => api.getRoles(q)).then(setRoles).catch(() => {});
+    fetchAllPages((q) => api.getPermissions(q)).then(setPermissions).catch(() => {});
   }, []);
 
   const set = (key) => (e) =>

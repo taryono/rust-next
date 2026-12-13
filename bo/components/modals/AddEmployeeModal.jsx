@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertSuccess, alertError } from '@/lib/alert';
 import FormSection from '@/components/ui/FormSection';
 
@@ -29,11 +29,6 @@ const FormInput = ({ label, error, children, required = false }) => (
   </div>
 );
 
-const listOf = (res) => {
-  const body = res?.data && !Array.isArray(res.data) ? res.data : res;
-  return body?.data || (Array.isArray(body) ? body : []);
-};
-
 export default function AddEmployeeModal({ data, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState([]);
@@ -45,14 +40,14 @@ export default function AddEmployeeModal({ data, onClose, onSuccess }) {
     useForm({ defaultValues: FORM_DEFAULTS, mode: 'onBlur' });
 
   useEffect(() => {
-    api.getUsers('?page=1&per_page=100')
-      .then((res) => setUsers(listOf(res))).catch(() => setUsers([]));
-    api.getPositions('?page=1&per_page=100')
-      .then((res) => setPositions(listOf(res))).catch(() => setPositions([]));
-    api.getDepartments('?page=1&per_page=100')
-      .then((res) => setDepartments(listOf(res))).catch(() => setDepartments([]));
-    api.getUnits('?page=1&per_page=100')
-      .then((res) => setUnits(listOf(res))).catch(() => setUnits([]));
+    fetchAllPages((q) => api.getUsers(q))
+      .then((rows) => setUsers(rows)).catch(() => setUsers([]));
+    fetchAllPages((q) => api.getPositions(q))
+      .then((rows) => setPositions(rows)).catch(() => setPositions([]));
+    fetchAllPages((q) => api.getDepartments(q))
+      .then((rows) => setDepartments(rows)).catch(() => setDepartments([]));
+    fetchAllPages((q) => api.getUnits(q))
+      .then((rows) => setUnits(rows)).catch(() => setUnits([]));
   }, []);
 
   useEffect(() => {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError,alertConfirm,alertSuccess } from '@/lib/alert';
 import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
@@ -221,8 +221,8 @@ export default function Employees() {
                               columns={[
                                 { key: 'name', label: 'Nama Karyawan', type: 'text' },
                                 { key: 'employee_number', label: 'No. Karyawan', type: 'text' },
-                                { key: 'position_id', label: 'Jabatan', type: 'select', loadOptions: () => api.getPositions('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
-                                { key: 'department_id', label: 'Departemen', type: 'select', loadOptions: () => api.getDepartments('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'position_id', label: 'Jabatan', type: 'select', loadOptions: () => fetchAllPages((q) => api.getPositions(q)) },
+                                { key: 'department_id', label: 'Departemen', type: 'select', loadOptions: () => fetchAllPages((q) => api.getDepartments(q)) },
                                 { key: 'hire_date', label: 'Tgl Masuk', type: 'date' },
                               ]}
                               onSearch={(filters) => updateFilters(filters)}

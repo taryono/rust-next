@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Modal } from 'react-bootstrap';
 import { useAuth } from '@/contexts/AuthContext';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertSuccess, alertError } from '@/lib/alert';
 import { useForm } from 'react-hook-form';
 import SelectPro from '@/components/ui/SelectPro';
@@ -58,10 +58,9 @@ const useRoles = () => {
   const fetchRoles = useCallback(async () => {
     setLoadingRoles(true);
     try {
-      const response = await api.getRoles();
-      if (response.data) {
-        setRoles(response.data);
-      }
+      // fetchAllPages: tanpa parameter backend hanya memberi 10 role
+      // pertama, dan bentuk responsnya envelope {data:{data,pagination}}.
+      setRoles(await fetchAllPages((q) => api.getRoles(q)));
     } catch (err) {
       console.error('Failed to fetch roles:', err);
       setRoles([]);

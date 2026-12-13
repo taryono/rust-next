@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError, alertConfirm, alertSuccess } from '@/lib/alert';
 import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination';
@@ -10,11 +10,6 @@ import Loader from '@/components/ui/Loader';
 import CardHeader from '@/components/ui/CardHeader';
 import TableFilters from '@/components/ui/TableFilters';
 import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
-
-const listOf = (res) => {
-  const body = res?.data && !Array.isArray(res.data) ? res.data : res;
-  return body?.data || (Array.isArray(body) ? body : []);
-};
 
 export default function Students() {
   const {
@@ -32,11 +27,11 @@ export default function Students() {
   const [unitNames, setUnitNames] = useState({});
 
   useEffect(() => {
-    api.getClasses('?page=1&per_page=100')
-      .then((res) => setClassNames(Object.fromEntries(listOf(res).map((c) => [c.id, c.name]))))
+    fetchAllPages((q) => api.getClasses(q))
+      .then((rows) => setClassNames(Object.fromEntries(rows.map((c) => [c.id, c.name]))))
       .catch(() => {});
-    api.getUnits('?page=1&per_page=100')
-      .then((res) => setUnitNames(Object.fromEntries(listOf(res).map((u) => [u.id, u.name]))))
+    fetchAllPages((q) => api.getUnits(q))
+      .then((rows) => setUnitNames(Object.fromEntries(rows.map((u) => [u.id, u.name]))))
       .catch(() => {});
   }, []);
 
@@ -108,11 +103,11 @@ export default function Students() {
                           { key: 'student_number', label: 'No. Siswa', type: 'text' },
                           {
                             key: 'class_id', label: 'Kelas', type: 'select',
-                            loadOptions: () => api.getClasses('?page=1&per_page=100').then(listOf),
+                            loadOptions: () => fetchAllPages((q) => api.getClasses(q)),
                           },
                           {
                             key: 'unit_id', label: 'Unit', type: 'select',
-                            loadOptions: () => api.getUnits('?page=1&per_page=100').then(listOf),
+                            loadOptions: () => fetchAllPages((q) => api.getUnits(q)),
                           },
                           { key: 'enrollment_date', label: 'Tanggal Masuk', type: 'date' },
                           { key: 'parent_name', label: 'Orang Tua', type: 'text' },

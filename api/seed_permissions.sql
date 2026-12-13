@@ -228,6 +228,9 @@ INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'reports' AND p.`code` = 'reports.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'report_widgets' AND p.`code` = 'reports.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'calendar' AND p.`code` = 'calendar.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'academic_years' AND p.`code` = 'academic_years.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'class_levels' AND p.`code` = 'class_levels.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'academic_years_portal' AND p.`code` = 'academic_years.view';
 
 -- Role pengelola yayasan utama + grant seluruh katalog (scope global).
 INSERT INTO `roles` (`foundation_id`, `code`, `name`, `description`) VALUES

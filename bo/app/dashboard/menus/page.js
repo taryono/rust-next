@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError, alertConfirm, alertSuccess } from '@/lib/alert';
 import useModalStore from '@/store/modalStore';
 import useAuthStore from '@/store/authStore';
@@ -24,10 +24,9 @@ export default function Menus() {
 
   const loadMenus = useCallback(async () => {
     try {
-      const response = await api.getMenus('?page=1&per_page=100');
-      const body =
-        response?.data && !Array.isArray(response.data) ? response.data : response;
-      setMenus(Array.isArray(body?.data) ? body.data : []);
+      // Semua halaman: menu di atas 100 tidak boleh hilang dari tree
+      // (anaknya akan terlihat yatim).
+      setMenus(await fetchAllPages((q) => api.getMenus(q)));
     } catch (err) {
       console.error('Error:', err);
       alertError('Gagal memuat daftar menu');

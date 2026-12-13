@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError,alertConfirm,alertSuccess } from '@/lib/alert';
 import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination'; 
@@ -190,8 +190,8 @@ export default function Settings() {
                             <ColumnFilterRow
                               columns={[
                                 { key: 'name', label: 'Nama Pengaturan', type: 'text' },
-                                { key: 'academic_year_id', label: 'Tahun Ajaran', type: 'select', loadOptions: () => api.getAcademicYears('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
-                                { key: 'unit_id', label: 'Unit', type: 'select', loadOptions: () => api.getUnits('?page=1&per_page=100').then((r) => (r?.data?.data || r?.data || [])) },
+                                { key: 'academic_year_id', label: 'Tahun Ajaran', type: 'select', loadOptions: () => fetchAllPages((q) => api.getAcademicYears(q)) },
+                                { key: 'unit_id', label: 'Unit', type: 'select', loadOptions: () => fetchAllPages((q) => api.getUnits(q)) },
                                 { key: 'start_date', label: 'Tanggal Mulai', type: 'date' },
                               ]}
                               onSearch={(filters) => updateFilters(filters)}

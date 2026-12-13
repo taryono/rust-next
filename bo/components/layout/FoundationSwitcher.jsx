@@ -1,15 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError } from '@/lib/alert';
 import useAuthStore from '@/store/authStore';
-
-const extractList = (response) => {
-  const body =
-    response?.data && !Array.isArray(response.data) ? response.data : response;
-  return Array.isArray(body?.data) ? body.data : [];
-};
 
 // Nama yayasan efektif selalu ditampilkan agar user tahu sedang berada
 // di yayasan mana. Khusus system_owner / user yayasan 1 (can_cross):
@@ -30,8 +24,7 @@ export default function FoundationSwitcher() {
 
   const loadRoles = useCallback(async () => {
     try {
-      const response = await api.getRoles('?page=1&per_page=100');
-      setRoles(extractList(response));
+      setRoles(await fetchAllPages((q) => api.getRoles(q)));
     } catch {
       setRoles([]);
     }
@@ -41,8 +34,7 @@ export default function FoundationSwitcher() {
     if (!canCross) return;
     (async () => {
       try {
-        const response = await api.getFoundations('?page=1&per_page=100');
-        setFoundations(extractList(response));
+        setFoundations(await fetchAllPages((q) => api.getFoundations(q)));
       } catch {
         setFoundations([]);
       }

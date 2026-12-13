@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertSuccess, alertError } from '@/lib/alert';
 import FormSection from '@/components/ui/FormSection';
 
@@ -27,11 +27,6 @@ const FormInput = ({ label, error, children, required = false }) => (
   </div>
 );
 
-const listOf = (res) => {
-  const body = res?.data && !Array.isArray(res.data) ? res.data : res;
-  return body?.data || (Array.isArray(body) ? body : []);
-};
-
 export default function AddSemesterModal({ data, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [academicYears, setAcademicYears] = useState([]);
@@ -40,8 +35,8 @@ export default function AddSemesterModal({ data, onClose, onSuccess }) {
     useForm({ defaultValues: FORM_DEFAULTS, mode: 'onBlur' });
 
   useEffect(() => {
-    api.getAcademicYears('?page=1&per_page=100')
-      .then((res) => setAcademicYears(listOf(res)))
+    fetchAllPages((q) => api.getAcademicYears(q))
+      .then((rows) => setAcademicYears(rows))
       .catch(() => setAcademicYears([]));
   }, []);
 

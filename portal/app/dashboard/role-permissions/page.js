@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
-import { api } from '@/lib/api';
+import { api, fetchAllPages } from '@/lib/api';
 import { alertError, alertSuccess } from '@/lib/alert';
 import { usePagination } from '@/hooks/usePagination';
 import Pagination from '@/components/common/Pagination';
@@ -35,8 +35,7 @@ export default function RolePermissions() {
   useEffect(() => {
     const fetchRoles = async () => {
       try {
-        const response = await api.getRoles('?page=1&per_page=100');
-        const list = response?.data?.data || response?.data || [];
+        const list = await fetchAllPages((q) => api.getRoles(q));
         setRoles(Array.isArray(list) ? list : []);
         if (Array.isArray(list) && list.length > 0) {
           setSelectedRoleId(String(list[0].id));
