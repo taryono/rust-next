@@ -56,19 +56,19 @@ TLS memakai **rustls**, bukan OpenSSL sistem.
 (`routes.rs`, `handler.rs`, `service.rs`, `repository.rs`, `dto.rs`,
 `docs.rs`, `searchable.rs`):
 
-- **identity**: auth, users, roles, permissions, menus
+- **identity**: auth, users, user_profiles, roles, permissions, menus
 - **academic**: academic_years, class_levels, classes, departments,
   employees, positions, regulations, rooms, semesters, subjects,
   teachers, unit_types, units, attendances
 - **admission**: applicants, registrations
 - **finance**: invoices, payments
-- **institution**: foundations terkait institusi, boarding_schools,
-  courses, schools, sports, universities
+- **institution**: boarding_schools, courses, schools, sports,
+  universities
 - **library**: authors, publishers, book_categories, books, book_copies,
   borrowings
 - **student**: students, guardians
-- **platform**: foundations, foundation_types, settings, uploads,
-  notifications, reports, calendar
+- **platform**: foundations, foundation_types, foundation_regulations,
+  settings, uploads, notifications, reports, calendar
 
 ### Database dan skema
 
@@ -305,11 +305,21 @@ portal dan MySQL DocManager. Catatan: mapping port api di compose
   pembayaran sukses sudah siap tapi belum ada pemicu otomatisnya.
   Pengingat pembayaran terjadwal (cron) juga belum dibuat.
 - Modul `levels` belum punya backend (halaman bo-nya masih clone Units
-  dan tidak terjangkau guard); 9 helper `api.js` lain menunjuk endpoint
-  yang belum ada (class-schedules, report-cards, dan sejenisnya).
+  dan tidak terjangkau guard); total 8 grup helper di `api.js` (masing-masing
+  CRUD) menunjuk endpoint yang belum ada: class-schedules,
+  class-subjects, report-cards, time-slots, student-enrollments,
+  subject-preferences, subject-room-requirements, dan levels itu sendiri.
 - Halaman portal masih terbatas (dashboard, Tahun Ajaran, profil,
-  role-permissions); submenu karyawan tetap/kontrak/honorer di bo
-  belum ada halamannya.
+  role-permissions, courses di luar dashboard).
+- Submenu karyawan tetap/kontrak/honorer di bo halamannya ada
+  (`employees/[status]`, menu ter-seed), tapi filternya belum bekerja:
+  frontend mengirim `status=permanent|contract|honorary`, sedangkan
+  repository employees tidak menerapkan field `status`/`employment_type`
+  dari DTO-nya, jadi ketiga halaman menampilkan daftar yang sama tanpa
+  filter. Nilai `honorary` juga belum punya padanan di enum
+  `employment_type` (permanent/contract/daily/freelance) — perlu
+  keputusan pemilik apakah honorer = daily, freelance, atau nilai enum
+  baru.
 - Unduhan file terikat permission tapi belum ter-scope yayasan per file
   (butuh tabel metadata file).
 - Verifikasi email/reset password dan MFA belum diimplementasikan
