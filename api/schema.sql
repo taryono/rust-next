@@ -131,7 +131,19 @@ VALUES
   (123, 'classes',             'Kelas',              1, '/dashboard/classes',              'ti ti-school',             NULL, 8, 'bo',     1),
   (124, 'semesters',           'Semester',           1, '/dashboard/semesters',            'ti ti-calendar',           NULL, 9, 'bo',     1),
   (125, 'employees',           'Karyawan',           1, '/dashboard/employees',            'ti ti-id-badge',           NULL, 10, 'bo',    1),
-  (126, 'students',            'Siswa',              1, '/dashboard/students',             'ti ti-users',              NULL, 11, 'bo',    1)
+  (126, 'students',            'Siswa',              1, '/dashboard/students',             'ti ti-users',              NULL, 11, 'bo',    1),
+  (127, 'notifications',       'Notifikasi',         1, NULL,                              'ti ti-bell',               NULL, 12, 'bo',    1),
+  (128, 'send_email',          'Kirim Email',        1, '/dashboard/notifications/email',    'ti ti-mail',               127,  1, 'bo',    1),
+  (129, 'send_whatsapp',       'Kirim WhatsApp',     1, '/dashboard/notifications/whatsapp', 'ti ti-brand-whatsapp',     127,  2, 'bo',    1),
+  (130, 'notification_logs',   'Log Pengiriman',     1, '/dashboard/notifications/logs',     'ti ti-list-details',       127,  3, 'bo',    1),
+  (131, 'notification_templates', 'Template Notifikasi', 1, '/dashboard/notifications/templates', 'ti ti-template', 127, 4, 'bo', 1),
+  (132, 'notification_type_settings', 'Kelola Jenis Pengiriman', 1, '/dashboard/notifications/type-settings', 'ti ti-adjustments', 127, 5, 'bo', 1),
+  (133, 'reports', 'Reporting', 1, '/dashboard/reports', 'ti ti-chart-bar', NULL, 13, 'bo', 1),
+  (134, 'report_widgets', 'Kelola Grafik', 1, '/dashboard/reports/widgets', 'ti ti-adjustments-horizontal', NULL, 14, 'bo', 1),
+  (135, 'calendar', 'Kalender Event', 1, '/dashboard/calendar', 'ti ti-calendar-event', NULL, 15, 'bo', 1),
+  (136, 'academic_years', 'Tahun Ajaran', 1, '/dashboard/academic_years', 'ti ti-calendar-stats', NULL, 16, 'bo', 1),
+  (137, 'class_levels', 'Jenjang Kelas', 1, '/dashboard/class_levels', 'ti ti-layers', NULL, 17, 'bo', 1),
+  (138, 'academic_years_portal', 'Tahun Ajaran', 1, '/dashboard/academic_years', 'ti ti-calendar-stats', NULL, 2, 'portal', 1)
 ON DUPLICATE KEY UPDATE
   `label` = VALUES(`label`),
   `href` = VALUES(`href`),
@@ -321,7 +333,23 @@ INSERT INTO `permissions` (`foundation_id`, `code`, `name`) VALUES
   (1, 'sports.view', 'Lihat Olahraga'),
   (1, 'sports.create', 'Tambah Olahraga'),
   (1, 'sports.update', 'Ubah Olahraga'),
-  (1, 'sports.delete', 'Hapus Olahraga')
+  (1, 'sports.delete', 'Hapus Olahraga'),
+  (1, 'notifications.view', 'Lihat Log Notifikasi'),
+  (1, 'notifications.create', 'Kirim Email/WhatsApp'),
+  (1, 'notifications.update', 'Ubah Notifikasi'),
+  (1, 'notifications.delete', 'Hapus Notifikasi'),
+  (1, 'reports.view', 'Lihat Reporting Grafik'),
+  (1, 'reports.create', 'Tambah Widget Grafik'),
+  (1, 'reports.update', 'Ubah Widget Grafik'),
+  (1, 'reports.delete', 'Hapus Widget Grafik'),
+  (1, 'calendar.view', 'Lihat Kalender Event'),
+  (1, 'calendar.create', 'Tambah Event Kalender'),
+  (1, 'calendar.update', 'Ubah Event Kalender'),
+  (1, 'calendar.delete', 'Hapus Event Kalender'),
+  (1, 'uploads.view', 'Lihat Status Penyimpanan & Unduh File'),
+  (1, 'uploads.create', 'Upload File & Sinkronisasi Lokal ke SFTP'),
+  (1, 'uploads.update', 'Kirim Chunk Upload'),
+  (1, 'uploads.delete', 'Batalkan Sesi Upload')
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
 -- Menu hanya tampil untuk role yang memiliki permission terkait.
@@ -345,6 +373,17 @@ INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'semesters' AND p.`code` = 'semesters.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'employees' AND p.`code` = 'employees.view';
 INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'students' AND p.`code` = 'students.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'send_email' AND p.`code` = 'notifications.create';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'send_whatsapp' AND p.`code` = 'notifications.create';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'notification_logs' AND p.`code` = 'notifications.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'notification_templates' AND p.`code` = 'notifications.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'notification_type_settings' AND p.`code` = 'notifications.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'reports' AND p.`code` = 'reports.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'report_widgets' AND p.`code` = 'reports.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'calendar' AND p.`code` = 'calendar.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'academic_years' AND p.`code` = 'academic_years.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'class_levels' AND p.`code` = 'class_levels.view';
+INSERT IGNORE INTO `menu_permissions` (`menu_id`, `permission_id`) SELECT m.`id`, p.`id` FROM `menus` m, `permissions` p WHERE m.`key` = 'academic_years_portal' AND p.`code` = 'academic_years.view';
 
 -- Role pengelola yayasan utama + grant seluruh katalog (scope global).
 INSERT INTO `roles` (`foundation_id`, `code`, `name`, `description`) VALUES
