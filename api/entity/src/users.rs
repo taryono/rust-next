@@ -15,6 +15,14 @@ pub struct Model {
     pub is_verified: Option<i8>,
     pub is_active: Option<i8>,
     pub avatar: Option<String>,
+    /// Naik saat semua sesi dicabut / password diganti;
+    /// JWT dengan tv lama ditolak middleware.
+    pub token_version: Option<i64>,
+    /// 1 = wajib verifikasi email sebelum login (user register baru).
+    /// User lama NULL/0 tidak dikunci (grandfather).
+    pub email_verification_required: Option<i8>,
+    pub failed_login_attempts: Option<i64>,
+    pub locked_until: Option<DateTimeUtc>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
     #[sea_orm(column_type = "Text", nullable)]

@@ -12,7 +12,7 @@ pub struct RegisterRequest {
     #[validate(email(message = "Invalid email format"))]
     pub email: String,
 
-    #[validate(length(min = 6, message = "Password must be at least 6 characters"))]
+    #[validate(length(min = 10, max = 128, message = "Password minimal 10 karakter"))]
     pub password: String,
 }
 
@@ -20,7 +20,7 @@ pub struct RegisterRequest {
 pub struct LoginRequest {
     #[validate(email(message = "Invalid email format"))]
     pub email: String,
-    #[validate(length(min = 6, message = "Password is required"))]
+    #[validate(length(min = 1, message = "Password is required"))]
     pub password: String,
 }
 
@@ -59,10 +59,21 @@ pub struct UserInfo {
     pub email: String,
 }
 
-#[derive(Debug, Deserialize, Validate, ToSchema)]
+/// Refresh token boleh dari body (klien API) atau cookie httpOnly
+/// (browser); body kosong berarti ambil dari cookie.
+#[derive(Debug, Default, Deserialize, ToSchema)]
 pub struct RefreshTokenRequest {
-    #[validate(length(min = 1, message = "Refresh token is required"))]
-    pub refresh_token: String,
+    pub refresh_token: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct SessionInfo {
+    pub session_id: String,
+    pub current: bool,
+    pub ip_address: Option<String>,
+    pub user_agent: Option<String>,
+    pub created_at: String,
+    pub expires_at: String,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -71,4 +82,22 @@ pub struct RefreshTokenResponse {
     pub refresh_token: String,
     pub token_type: String,
     pub expires_in: i64,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct TokenRequest {
+    pub token: String,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct EmailRequest {
+    #[validate(email(message = "Invalid email format"))]
+    pub email: String,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct ResetPasswordRequest {
+    pub token: String,
+    #[validate(length(min = 10, max = 128, message = "Password minimal 10 karakter"))]
+    pub password: String,
 }

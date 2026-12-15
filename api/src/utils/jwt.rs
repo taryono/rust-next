@@ -41,6 +41,15 @@ pub struct Claims {
     pub as_role_id: Option<i64>,
     #[serde(default)]
     pub as_role: Option<String>,
+    /// ID sesi refresh (auth_sessions.session_id).
+    #[serde(default)]
+    pub sid: Option<String>,
+    /// Keluarga refresh token: satu login = satu family.
+    #[serde(default)]
+    pub fam: Option<String>,
+    /// Versi token user; naik saat semua sesi dicabut.
+    #[serde(default)]
+    pub tv: i64,
 }
 
 impl Claims {
@@ -80,6 +89,9 @@ impl Claims {
             as_foundation_id: None,
             as_role_id: None,
             as_role: None,
+            sid: None,
+            fam: None,
+            tv: 0,
         }
     }
 
@@ -91,6 +103,9 @@ impl Claims {
         self.as_foundation_id = other.as_foundation_id;
         self.as_role_id = other.as_role_id;
         self.as_role = other.as_role.clone();
+        self.sid = other.sid.clone();
+        self.fam = other.fam.clone();
+        self.tv = other.tv;
         self
     }
 }
@@ -215,5 +230,33 @@ impl Claims {
             Some(role) => is_super_role(role),
             None => self.roles.iter().any(|r| is_super_role(r)),
         }
+    }
+}
+
+/// Umur refresh token dalam detik (env JWT_REFRESH_EXPIRATION).
+pub fn refresh_expiration_secs() -> i64 {
+    env::var("JWT_REFRESH_EXPIRATION")
+        .unwrap_or_else(|_| "604800".to_string())
+        .parse::<i64>()
+        .unwrap_or(604800)
+}
+
+/// SHA-256 hex token untuk disimpan di auth_sessions;
+/// token aslinya tidak pernah disimpan di database.
+pub fn hash_token(token: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(token.as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hash_token_stabil_dan_berbeda() {
+        assert_eq!(hash_token("abc"), hash_token("abc"));
+        assert_ne!(hash_token("abc"), hash_token("abd"));
+        assert_eq!(hash_token("abc").len(), 64);
     }
 }

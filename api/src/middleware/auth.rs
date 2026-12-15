@@ -5,6 +5,7 @@ use actix_web::{
     Error, HttpMessage, Result,
 };
 use futures_util::future::LocalBoxFuture;
+use sea_orm::{DatabaseConnection, EntityTrait};
 use std::future::{ready, Ready};
 
 // ← Hapus AuthContext, tidak diperlukan lagi
@@ -52,10 +53,44 @@ where
             .and_then(|h| h.strip_prefix("Bearer "))
             .map(|t| t.to_string());
 
+        // Koneksi DB untuk cek token_version (di-cache moka).
+        let db: Option<DatabaseConnection> = req
+            .app_data::<actix_web::web::Data<crate::config::database::Database>>()
+            .map(|d| (*d.connection).clone());
+
         match token {
             Some(token) => {
                 match verify_token(&token) {
                     Ok(claims) => {
+                        // Token lama setelah "logout semua perangkat" /
+                        // ganti password: tv klaim < tv user saat ini.
+                        if let Some(db) = db {
+                            let user_id = claims.user_id;
+                            let claim_tv = claims.tv;
+                            req.extensions_mut().insert(claims);
+                            let inner = self.service.call(req);
+                            return Box::pin(async move {
+                                let current = crate::cache::token_version(user_id, || async {
+                                    match entity::users::Entity::find_by_id(user_id)
+                                        .one(&db)
+                                        .await
+                                    {
+                                        Ok(Some(user)) => {
+                                            Ok(user.token_version.unwrap_or(0))
+                                        }
+                                        Ok(None) => Err("user tidak ditemukan".to_string()),
+                                        Err(e) => Err(e.to_string()),
+                                    }
+                                })
+                                .await;
+                                match current {
+                                    Ok(tv) if tv <= claim_tv => inner.await,
+                                    _ => Err(actix_web::error::ErrorUnauthorized(
+                                        "Sesi telah dicabut, silakan login ulang",
+                                    )),
+                                }
+                            });
+                        }
                         log::debug!(
                             "🔐 Auth successful - user_id: {}, foundation_id: {}",
                             claims.user_id,

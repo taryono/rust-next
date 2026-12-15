@@ -71,7 +71,7 @@ impl AuthRepository {
         password: String,
     ) -> Result<users::Model, AppError> {
         // Hash password
-        let hashed_password = password::hash(&password)?;
+        let hashed_password = password::hash(&password).map_err(AppError::InternalServerError)?;
 
         let now = chrono::Utc::now();
         let new_user = users::ActiveModel {

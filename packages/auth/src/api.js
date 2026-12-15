@@ -28,6 +28,7 @@ const processQueue = (error, token = null) => {
 // Create axios instance
 const axiosInstance = axios.create({
     baseURL: API_URL,
+    withCredentials: true, // cookie refresh httpOnly ke /api/auth
     headers: {
         'Content-Type': 'application/json', // ← INI yang masalah
     },
@@ -113,38 +114,24 @@ axiosInstance.interceptors.response.use(
             originalRequest._retry = true;
             isRefreshing = true;
 
-            const refreshToken = cookies.getRefreshToken();
-
-            if (!refreshToken) {
-                console.log('🚫 No refresh token - logging out...');
-                
-                // No refresh token, clear and redirect
-                cookies.clearAll();
-                
-                if (unauthorizedHandler) {
-                    unauthorizedHandler();
-                } else if (typeof window !== 'undefined') {
-                    window.location.href = '/login';
-                }
-                
-                return Promise.reject(error);
-            }
-
             try {
                 console.log('🔄 Refreshing token...');
                 
                 // Call refresh endpoint
-                const response = await axios.post(`${API_URL}/api/auth/refresh`, {
-                    refresh_token: refreshToken
-                });
+                // Refresh token dari cookie httpOnly, bukan body.
+                const response = await axios.post(
+                    `${API_URL}/api/auth/refresh`,
+                    {},
+                    { withCredentials: true }
+                );
 
                 if (response.data.success && response.data.data) {
-                    const { access_token, refresh_token: newRefreshToken } = response.data.data;
+                    const { access_token } = response.data.data;
 
                     console.log('✅ Token refreshed successfully');
 
                     // Save new tokens
-                    cookies.setTokens(access_token, newRefreshToken);
+                    cookies.setTokens(access_token);
 
                     // Update authorization header
                     axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
@@ -210,7 +197,15 @@ export const api = {
     isOnline: () => axiosInstance.get('/health'),
     login: (data) => axiosInstance.post('/api/auth/login', data),
     register: (data) => axiosInstance.post('/api/auth/register', data),
-    refresh: (refreshToken) => axiosInstance.post('/api/auth/refresh', { refresh_token: refreshToken }),
+    refresh: () => axiosInstance.post('/api/auth/refresh', {}),
+    verifyEmail: (token) => axiosInstance.post('/api/auth/verify-email', { token }),
+    resendVerification: (email) => axiosInstance.post('/api/auth/resend-verification', { email }),
+    forgotPassword: (email) => axiosInstance.post('/api/auth/forgot-password', { email }),
+    resetPassword: (token, password) => axiosInstance.post('/api/auth/reset-password', { token, password }),
+    logout: () => axiosInstance.post('/api/auth/logout', {}),
+    logoutAll: () => axiosInstance.post('/api/auth/logout-all', {}),
+    getSessions: () => axiosInstance.get('/api/auth/sessions'),
+    revokeSession: (sessionId) => axiosInstance.delete(`/api/auth/sessions/${sessionId}`),
     // Login-as lintas yayasan (system_owner / user yayasan 1):
     // { foundation_id: null = yayasan asal, 0 = semua, >0 = tujuan, role_id }
     loginAs: (data) => axiosInstance.post('/api/auth/login-as', data),

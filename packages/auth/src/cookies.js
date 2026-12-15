@@ -6,24 +6,18 @@ const REFRESH_TOKEN_KEY = 'refresh_token';
 const USER_KEY = 'user';
 
 export const cookies = {
-    // Set tokens with expiry
-    setTokens: (accessToken, refreshToken) => {
-        const cookieOptions = {
+    // Hanya access token yang disimpan JS. Refresh token kini cookie
+    // httpOnly dari API (path /api/auth) — tidak bisa dibaca JavaScript,
+    // sehingga XSS tidak bisa mencurinya. Argumen kedua dipertahankan
+    // agar pemanggil lama tidak berubah, tapi tidak disimpan.
+    setTokens: (accessToken) => {
+        Cookies.set(TOKEN_KEY, accessToken, {
             path: '/',
             sameSite: 'strict',
-        };
-
-        // Access token expires in 15 minutes
-        Cookies.set(TOKEN_KEY, accessToken, {
-            ...cookieOptions,
             expires: 1 / 96 // 1/96 day = 15 minutes
         });
-
-        // Refresh token expires in 7 days
-        Cookies.set(REFRESH_TOKEN_KEY, refreshToken, {
-            ...cookieOptions,
-            expires: 7
-        });
+        // Bersihkan sisa cookie refresh lama yang terbaca JS.
+        Cookies.remove(REFRESH_TOKEN_KEY, { path: '/' });
     },
 
     // Set user data

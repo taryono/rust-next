@@ -84,6 +84,9 @@ pub mod units;
 pub mod universities;
 pub mod user_permissions;
 pub mod user_profiles;
+pub mod auth_audit_logs;
+pub mod auth_sessions;
+pub mod auth_tokens;
 pub mod users;
 
 pub use sea_orm;

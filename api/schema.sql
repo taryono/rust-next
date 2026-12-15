@@ -509,3 +509,56 @@ CREATE TABLE IF NOT EXISTS `calendar_events` (
   PRIMARY KEY (`id`),
   KEY `idx_calendar_range` (`foundation_id`, `start_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `auth_sessions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `session_id` varchar(36) NOT NULL,
+  `family_id` varchar(36) NOT NULL,
+  `user_id` bigint NOT NULL,
+  `foundation_id` bigint NOT NULL DEFAULT 1,
+  `token_hash` varchar(64) NOT NULL,
+  `token_version` bigint NOT NULL DEFAULT 0,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text,
+  `expires_at` timestamp NOT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `replaced_by` varchar(36) DEFAULT NULL,
+  `last_used_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_auth_session_id` (`session_id`),
+  UNIQUE KEY `uq_auth_token_hash` (`token_hash`),
+  KEY `idx_auth_sessions_family` (`family_id`),
+  KEY `idx_auth_sessions_user` (`user_id`, `revoked_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `auth_audit_logs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint DEFAULT NULL,
+  `foundation_id` bigint DEFAULT NULL,
+  `action` varchar(50) NOT NULL,
+  `detail` text,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_auth_audit_user` (`user_id`, `created_at`),
+  KEY `idx_auth_audit_action` (`action`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- users.token_version ditambahkan schema sync saat API startup
+-- (atau manual: ALTER TABLE users ADD COLUMN token_version bigint NULL).
+CREATE TABLE IF NOT EXISTS `auth_tokens` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `purpose` varchar(30) NOT NULL,
+  `token_hash` varchar(64) NOT NULL,
+  `expires_at` timestamp NOT NULL,
+  `used_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_auth_token_hash` (`token_hash`),
+  KEY `idx_auth_tokens_user` (`user_id`, `purpose`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- users.email_verification_required, failed_login_attempts, locked_until
+-- ditambahkan schema sync saat API startup.

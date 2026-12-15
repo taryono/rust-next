@@ -79,7 +79,7 @@ pub struct ChangePasswordRequest {
     #[validate(length(min = 1))]
     pub old_password: String,
 
-    #[validate(length(min = 6))]
+    #[validate(length(min = 10, max = 128))]
     pub new_password: String,
 }
 #[derive(Debug, Deserialize, Validate, ToSchema)]

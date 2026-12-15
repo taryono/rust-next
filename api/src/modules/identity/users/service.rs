@@ -92,7 +92,7 @@ impl UserService {
         }
 
         // Hash password
-        let hashed_password = password::hash(&request.password)?;
+        let hashed_password = password::hash(&request.password).map_err(AppError::InternalServerError)?;
 
         // Build entity
         let active_model = users::ActiveModel {
@@ -232,7 +232,7 @@ impl UserService {
             .ok_or_else(|| AppError::not_found("User not found".to_string()))?;
 
         // Verify old password
-        if !password::verify(&password_data.old_password, &user.password)? {
+        if !password::verify(&password_data.old_password, &user.password).map_err(AppError::InternalServerError)? {
             return Err(AppError::unauthorized("Incorrect old password".to_string()));
         }
 
@@ -243,12 +243,19 @@ impl UserService {
             ));
         }
 
-        // Hash new password
-        let hashed_password = password::hash(&password_data.new_password)?;
+        password::validate_policy(&password_data.new_password)
+            .map_err(AppError::BadRequest)?;
 
+        // Hash new password
+        let hashed_password = password::hash(&password_data.new_password).map_err(AppError::InternalServerError)?;
+
+        let tv = user.token_version.unwrap_or(0) + 1;
         let mut active_user: users::ActiveModel = user.into_active_model();
         active_user.password = Set(hashed_password);
+        // Semua sesi lama dicabut: access token lama ditolak middleware.
+        active_user.token_version = Set(Some(tv));
         active_user.updated_at = Set(chrono::Utc::now());
+        crate::cache::invalidate_token_version(user_id);
 
         let updated_user = self.repository.update(user_id, active_user).await?;
 
@@ -453,7 +460,7 @@ impl UserService {
         }
 
         // Hash password
-        let hashed_password = password::hash(&data.password)?;
+        let hashed_password = password::hash(&data.password).map_err(AppError::InternalServerError)?;
         // Create user entity
         let user_model = users::ActiveModel {
             name: Set(data.name),
@@ -549,7 +556,7 @@ impl UserService {
             active_user.username = Set(Some(data.email.clone()));
         }
         if data.password.len() >= 6 {
-            active_user.password = Set(password::hash(&data.password)?);
+            active_user.password = Set(password::hash(&data.password).map_err(AppError::InternalServerError)?);
         }
         if let Ok(status) = data.status.parse::<i8>() {
             active_user.is_active = Set(Some(status));

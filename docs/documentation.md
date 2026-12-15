@@ -112,6 +112,42 @@ TLS memakai **rustls**, bukan OpenSSL sistem.
   role tersebut.
 - Klaim permission di JWT dikompaksi (`"users:vcud;roles:v;!kode.custom"`)
   agar cookie token tidak melewati batas 4 KB.
+- **Sesi & rotasi refresh token**: setiap login membuat family sesi di
+  `auth_sessions` (hanya hash SHA-256 refresh token yang disimpan).
+  Refresh merotasi token (lama dicabut, ditandai `replaced_by`);
+  token lama dipakai lagi membatalkan seluruh family (indikasi
+  pencurian). Browser menerima refresh token sebagai cookie
+  `httpOnly` path `/api/auth` (`COOKIE_SECURE=true` di produksi),
+  tidak terbaca JavaScript; klien API tetap bisa memakai body.
+  `POST /api/auth/logout` mencabut family sesi ini,
+  `POST /api/auth/logout-all` mencabut semua sesi + menaikkan
+  `users.token_version` sehingga access token lama langsung ditolak
+  middleware (cek di-cache moka). `GET /api/auth/sessions` dan
+  `DELETE /api/auth/sessions/{session_id}` untuk melihat/mencabut
+  sesi per perangkat.
+- **Audit keamanan** `auth_audit_logs`: login, gagal login, login-as,
+  logout, logout semua, pencabutan sesi, dan deteksi pemakaian ulang
+  refresh token, lengkap dengan IP dan user agent.
+- **Verifikasi email**: user register baru wajib memverifikasi email
+  sebelum login (tautan 24 jam, token sekali pakai di `auth_tokens`,
+  hanya hash yang disimpan; email lewat Mandrill memakai template
+  `verifikasi_registrasi` per yayasan). User lama tidak dikunci.
+  Endpoint: `POST /api/auth/verify-email`,
+  `POST /api/auth/resend-verification` (respons generik).
+- **Reset password**: `POST /api/auth/forgot-password` (respons
+  generik, tautan 1 jam, template `reset_password`) dan
+  `POST /api/auth/reset-password`; reset mencabut semua sesi dan
+  menaikkan `token_version`. Halaman `/verify-email`,
+  `/forgot-password`, `/reset-password` tersedia di ketiga portal
+  dari `@sekolah/auth/AuthActionPages`; tautan email memakai
+  `APP_URL` di `api/.env`.
+- **Kebijakan password + Argon2id**: password baru minimal 10
+  karakter mengandung huruf dan angka. Hash baru Argon2id; hash
+  bcrypt lama tetap terverifikasi dan di-rehash transparan saat
+  login berhasil. Ganti password juga menaikkan `token_version`.
+- **Lockout per akun**: 5 kali gagal login berturut-turut mengunci
+  akun 15 menit (`LOGIN_MAX_ATTEMPTS`/`LOGIN_LOCK_MINUTES`),
+  tercatat di audit (`account_locked`, `login_locked`).
 - Katalog permission bersifat global (176 kode, code unik), scope per
   yayasan diatur lewat `role_permissions.foundation_id`.
 - **Menu dinamis dari database**: sidebar diambil dari
@@ -322,8 +358,7 @@ portal dan MySQL DocManager. Catatan: mapping port api di compose
   baru.
 - Unduhan file terikat permission tapi belum ter-scope yayasan per file
   (butuh tabel metadata file).
-- Verifikasi email/reset password dan MFA belum diimplementasikan
-  (kolom `is_verified` ada, template verifikasi ada).
+- MFA/TOTP belum diimplementasikan (fase 3).
 - Keycloak/SSO eksternal sengaja tidak diadopsi: tiga portal sudah
   berbagi satu API dan tabel `users`.
 - Lockfile (`Cargo.lock`, `package-lock.json`) diabaikan `.gitignore`

@@ -33,8 +33,8 @@ export default function RegisterPage() {
             return;
         }
 
-        if (password.length < 6) {
-            setValidationError('Password must be at least 6 characters');
+        if (password.length < 10 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+            setValidationError('Password minimal 10 karakter, mengandung huruf dan angka');
             return;
         }
 

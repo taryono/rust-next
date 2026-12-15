@@ -77,10 +77,11 @@ const useAuthStore = create((set, get) => ({
     }
     try {
       const accessToken = cookies.getAccessToken();
-      const refreshToken = cookies.getRefreshToken();
       const user = cookies.getUser();
 
-      if (!accessToken || !refreshToken || !user) {
+      // Refresh token ada di cookie httpOnly (tak terbaca JS);
+      // keberadaannya dibuktikan saat refresh pertama.
+      if (!accessToken || !user) {
         set({ ...initialState, isInitialized: true });
         return false;
       }
@@ -102,7 +103,6 @@ const useAuthStore = create((set, get) => ({
       set({
         user: normalizeUser(user),
         accessToken,
-        refreshToken,
         isAuthenticated: true,
         isInitialized: true,
         menus: Array.isArray(storedMenus) ? storedMenus : [],
@@ -136,18 +136,17 @@ const useAuthStore = create((set, get) => ({
         throw new Error(response?.message || 'Login gagal');
       }
 
-      const { access_token, refresh_token, user } = response.data;
+      const { access_token, user } = response.data;
       const session = extractSession(response.data);
 
       // Persist
-      cookies.setTokens(access_token, refresh_token);
+      cookies.setTokens(access_token);
       cookies.setUser(user);
       persistSession(session);
 
       set({
         user: normalizeUser(user),
         accessToken: access_token,
-        refreshToken: refresh_token,
         isAuthenticated: true,
         session,
         isLoading: false,
@@ -186,15 +185,14 @@ const useAuthStore = create((set, get) => ({
       if (!response?.success || !response?.data) {
         throw new Error(response?.message || 'Login-as gagal');
       }
-      const { access_token, refresh_token, user } = response.data;
+      const { access_token, user } = response.data;
       const session = extractSession(response.data);
-      cookies.setTokens(access_token, refresh_token);
+      cookies.setTokens(access_token);
       cookies.setUser(user);
       persistSession(session);
       set({
         user: normalizeUser(user),
         accessToken: access_token,
-        refreshToken: refresh_token,
         session,
         error: null,
       });
@@ -269,16 +267,13 @@ const useAuthStore = create((set, get) => ({
   --------------------------------------------- */
   refresh: async () => {
     try {
-      const refreshToken = get().refreshToken;
-      if (!refreshToken) throw new Error('No refresh token');
-
-      const response = await api.refresh(refreshToken);
+      const response = await api.refresh();
 
       if (!response?.success) throw new Error('Refresh gagal');
 
       const { access_token } = response.data;
 
-      cookies.setTokens(access_token, refreshToken);
+      cookies.setTokens(access_token);
 
       set({
         accessToken: access_token,
@@ -308,6 +303,9 @@ const useAuthStore = create((set, get) => ({
      LOGOUT (SAFE)
   --------------------------------------------- */
   logout: () => {
+    // Cabut sesi di server (family refresh token) + hapus cookie
+    // httpOnly; kegagalan jaringan tidak menahan logout lokal.
+    api.logout().catch(() => {});
     cookies.clearAll();
     try { localStorage.removeItem(MENUS_STORAGE_KEY); } catch {}
     persistSession(null);

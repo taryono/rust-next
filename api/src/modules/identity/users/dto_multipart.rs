@@ -10,7 +10,7 @@ pub struct CreateUserMultipart {
     #[validate(email)]
     pub email: String,
 
-    #[validate(length(min = 6))]
+    #[validate(length(min = 10, max = 128))]
     pub password: String,
 
     pub dob: Option<String>,

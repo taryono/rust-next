@@ -68,10 +68,16 @@ fn menus_cache() -> &'static Cache<i64, Arc<Vec<menus::Model>>> {
 /// Hapus semua cache menu + katalog permission. Dipanggil setiap
 /// ada perubahan menu, role-permission, atau permission lewat API.
 pub fn invalidate_menu_cache() {
-    menu_roles_cache().invalidate_all();
-    menu_permissions_cache().invalidate_all();
-    permission_catalog_cache().invalidate_all();
-    menus_cache().invalidate_all();
+    // moka future: invalidate_all() mengembalikan future yang wajib
+    // di-await; membuangnya berarti cache tidak pernah terhapus.
+    if let Ok(handle) = tokio::runtime::Handle::try_current() {
+        handle.spawn(async {
+            menu_roles_cache().invalidate_all();
+            menu_permissions_cache().invalidate_all();
+            permission_catalog_cache().invalidate_all();
+            menus_cache().invalidate_all();
+        });
+    }
 }
 
 // Loader mengembalikan Result<_, String> agar error bisa
@@ -126,4 +132,49 @@ where
     Fut: Future<Output = Result<Arc<Vec<menus::Model>>, String>>,
 {
     cached(menus_cache(), foundation_id, load).await
+}
+
+// Cache token_version memakai map manual (bukan moka) agar
+// invalidasi sinkron: pencabutan sesi harus berlaku seketika,
+// bukan menunggu future invalidasi moka dijalankan.
+fn token_version_map(
+) -> &'static std::sync::RwLock<HashMap<i64, (i64, std::time::Instant)>> {
+    static MAP: OnceLock<
+        std::sync::RwLock<HashMap<i64, (i64, std::time::Instant)>>,
+    > = OnceLock::new();
+    MAP.get_or_init(|| std::sync::RwLock::new(HashMap::new()))
+}
+
+/// Versi token user saat ini (users.token_version), di-cache agar
+/// middleware JWT tidak query database tiap request. Invalidasi
+/// eksplisit saat versi dinaikkan (logout semua / ganti password)
+/// membuat token lama langsung ditolak di instance ini; instance
+/// lain menunggu TTL.
+pub async fn token_version<F, Fut>(user_id: i64, load: F) -> Result<i64, String>
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = Result<i64, String>>,
+{
+    if let Some(ttl) = ttl() {
+        if let Ok(map) = token_version_map().read() {
+            if let Some((tv, at)) = map.get(&user_id) {
+                if at.elapsed() < ttl {
+                    return Ok(*tv);
+                }
+            }
+        }
+    }
+    let tv = load().await?;
+    if ttl().is_some() {
+        if let Ok(mut map) = token_version_map().write() {
+            map.insert(user_id, (tv, std::time::Instant::now()));
+        }
+    }
+    Ok(tv)
+}
+
+pub fn invalidate_token_version(user_id: i64) {
+    if let Ok(mut map) = token_version_map().write() {
+        map.remove(&user_id);
+    }
 }
