@@ -1,8 +1,8 @@
 # Dokumentasi Teknologi — rust-next
 
 Platform sekolah multi-yayasan (multi-tenant): satu API Rust melayani tiga
-portal Next.js, ditambah aplikasi manajemen dokumen (DocManager) yang
-digabung ke repo yang sama.
+portal Next.js. Aplikasi manajemen dokumen DocManager adalah project
+terpisah di repo rust-next-app, bukan bagian repo ini.
 
 Dokumen ini mencatat teknologi yang **sudah diterapkan** di repo, bukan
 rencana. Hal yang belum ada disebut eksplisit di bagian akhir.
@@ -16,7 +16,6 @@ rencana. Hal yang belum ada disebut eksplisit di bagian akhir.
 | `onboarding/` | Portal PMB (pendaftaran siswa baru) Next.js untuk pendaftar, panitia, admin PMB |
 | `portal/` | Portal Next.js untuk siswa dan orang tua |
 | `packages/` | Package bersama `@sekolah/*` untuk ketiga portal |
-| `backend/` + `frontend/` | DocManager (Rust Actix + Next.js TypeScript), port 8081 |
 | `scripts/` | Skrip pemeriksa: smoke test API, cakupan menu |
 | `docs/` | Dokumen dan SQL milik pemilik project |
 | `docker-compose.yml` | Orkestrasi container api/bo/onboarding/portal + MySQL DocManager |
@@ -284,23 +283,7 @@ Pola halaman bo: tabel + grid, filter per kolom (relasi = dropdown tabel
 terkait, tanggal = input date, kirim hanya saat Cari), modal CRUD
 bersama lewat registry, pagination server-side.
 
-## 10. DocManager (`backend/` + `frontend/`)
-
-Aplikasi manajemen dokumen terpisah yang digabung ke repo ini
-(port **8081**, database `rust_api_db`):
-
-- Backend Rust Actix Web 4 + sqlx MySQL, JWT, Argon2, migrasi SQL
-  tertanam, soft delete + trash dengan retensi.
-- Frontend Next.js 16 + React 19 + TypeScript, **Bootstrap 5**
-  (bukan Tailwind — keputusan pemilik agar bisa dirawat sendiri),
-  axios, zustand.
-- Fitur: dokumen/album/galeri per user, folder hierarkis dengan kuota
-  dan hak akses per role, multi-role (`roles` + `user_roles`),
-  audit log, chunked upload dengan antrean, pengaturan sistem yang
-  bisa diubah dari UI (batas ukuran, ekstensi, kuota, retensi sampah),
-  dashboard admin ArsipKu.
-
-## 11. Menjalankan
+## 10. Menjalankan
 
 ```bash
 # API (butuh MySQL + api/.env dari api/.env.example)
@@ -322,11 +305,10 @@ Variabel lingkungan penting ada di `api/.env.example`: database, JWT,
 CORS, rate limit, `SCHEMA_SYNC`, `CACHE_TTL_SECS`, SFTP, Mandrill,
 WhatsApp. File `.env` tidak pernah masuk repo.
 
-Docker: `docker-compose.yml` menyediakan service api/bo/onboarding/
-portal dan MySQL DocManager. Catatan: mapping port api di compose
+Docker: `docker-compose.yml` menyediakan service api/bo/onboarding/portal. Catatan: mapping port api di compose
 (`8000`) belum diselaraskan dengan port dengar API (`8080`).
 
-## 12. Skrip pemeriksa (`scripts/`)
+## 11. Skrip pemeriksa (`scripts/`)
 
 - `smoke-test-api.py`: login sekali lalu GET 50 endpoint, melaporkan
   yang gagal (mis. error NULL data lama) — hanya membaca, tidak
@@ -335,7 +317,7 @@ portal dan MySQL DocManager. Catatan: mapping port api di compose
   punya entri seed menu, href fallback menunjuk halaman yang ada, dan
   salinan seed di `schema.sql` sama dengan file seed-nya.
 
-## 13. Belum diterapkan / batas yang diketahui
+## 12. Belum diterapkan / batas yang diketahui
 
 - **Payment gateway / generate VA** belum ada; template VA dan
   pembayaran sukses sudah siap tapi belum ada pemicu otomatisnya.
