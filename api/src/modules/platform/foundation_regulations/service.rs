@@ -116,11 +116,23 @@ impl FoundationRegulationService {
     // GET BY ID
     // ========================================================================
 
-    pub async fn get_by_id(&self, id: i64) -> Result<FoundationRegulationResponse, AppError> {
+    pub async fn get_by_id(
+        &self,
+        id: i64,
+        foundation_id: Option<i64>,
+    ) -> Result<FoundationRegulationResponse, AppError> {
         let model =
             self.repository.find_by_id(id).await?.ok_or_else(|| {
                 AppError::not_found("Foundation regulation not found".to_string())
             })?;
+        // Record yayasan lain = 404, sama seperti modul lain.
+        if let Some(fid) = foundation_id {
+            if model.foundation_id != fid {
+                return Err(AppError::not_found(
+                    "Foundation regulation not found".to_string(),
+                ));
+            }
+        }
 
         Ok(FoundationRegulationResponse::from(model))
     }

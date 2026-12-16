@@ -91,7 +91,7 @@ impl ApplicantService {
 
         let (items, total) = self
             .repository
-            .find_all(&params, foundation_id.unwrap())
+            .find_all(&params, foundation_id.unwrap_or(0)) // None = mode semua yayasan (0), bukan panic
             .await?;
 
         let responses: Vec<ApplicantResponse> =

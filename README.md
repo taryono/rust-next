@@ -1,249 +1,58 @@
-README.md sudah saya buatkan lengkap dan rapi di canvas 👍
-# 🚀 Fullstack Web Application
+# rust-next — Platform Sekolah Multi-Yayasan
 
-Proyek ini adalah **aplikasi fullstack** yang terdiri dari:
+Platform sekolah multi-tenant: satu API Rust melayani tiga portal
+Next.js untuk banyak yayasan. Setiap yayasan ter-scope lewat
+`foundation_id` di JWT, menu dan permission diatur dari database,
+dan penegakan aksesnya di backend.
 
-* **Backend API** menggunakan **Rust**, **SeaORM**, dan **MySQL**
-* **Frontend Web** menggunakan **Next.js**, **Zustand**, **Axios**, dan **Bootstrap 5**
+Aplikasi manajemen dokumen DocManager adalah project terpisah di
+repo `rust-next-app`, bukan bagian repo ini.
 
-Aplikasi ini dirancang dengan arsitektur terpisah antara backend dan frontend untuk skalabilitas, performa, dan kemudahan pengembangan.
+## Struktur repo
 
----
+| Folder | Isi |
+| --- | --- |
+| `api/` | Service API Rust (Actix Web + SeaORM + MySQL), satu-satunya API untuk semua portal |
+| `bo/` | Back office Next.js untuk admin, guru, dan staf yayasan |
+| `onboarding/` | Portal PMB (pendaftaran siswa baru) Next.js untuk pendaftar, panitia, dan admin PMB |
+| `portal/` | Portal Next.js untuk siswa dan orang tua |
+| `packages/` | Package bersama `@sekolah/*` (auth, ui, dashboard) untuk ketiga portal |
+| `scripts/` | Skrip pemeriksa: smoke test API dan cakupan menu |
+| `docs/` | Dokumentasi teknologi dan SQL milik pemilik project |
 
-## 🧱 Tech Stack
+Dokumentasi teknologi lengkap ada di
+[`docs/documentation.md`](docs/documentation.md).
 
-### Backend (API)
+## Menjalankan
 
-* **Rust** – Bahasa pemrograman utama
-* **SeaORM** – ORM async untuk Rust
-* **MySQL** – Database relasional
-* **Axum / Actix-web** *(sesuaikan jika perlu)* – Web framework
-* **Serde** – Serialisasi & deserialisasi JSON
-* **dotenv** – Manajemen environment variable
-
-### Frontend (Web)
-
-* **Next.js** – React Framework
-* **Zustand** – State management
-* **Axios** – HTTP client
-* **Bootstrap 5** – UI framework
-
----
-
-## 📁 Struktur Project
+API membutuhkan MySQL dan file `api/.env` (salin dari
+`api/.env.example`, lalu isi kredensialnya sendiri — file `.env`
+tidak pernah masuk repo):
 
 ```bash
-project-root/
-│
-├── backend/
-│   ├── src/
-│   │   ├── entities/        # Entity SeaORM
-│   │   ├── migration/       # Database migration
-│   │   ├── handlers/        # API handlers / controllers
-│   │   ├── routes/          # Routing API
-│   │   └── main.rs
-│   ├── Cargo.toml
-│   └── .env
-│
-├── frontend/
-│   ├── app/ or pages/       # Next.js routing
-│   ├── components/          # Reusable components
-│   ├── store/               # Zustand store
-│   ├── services/            # Axios API service
-│   ├── styles/
-│   └── next.config.js
-│
-└── README.md
+cd api && cargo run            # http://localhost:8080
 ```
 
----
-
-## ⚙️ Backend Setup (Rust + SeaORM)
-
-### 1. Clone Repository
+Frontend dijalankan dari root repo (npm workspaces), bukan dari
+dalam folder portalnya:
 
 ```bash
-git clone https://github.com/username/project-name.git
-cd project-name/backend
+npm install                    # sekali, dari root
+npm run dev:bo                 # back office
+npm run dev:onboarding         # PMB
+npm run dev:portal             # siswa/orang tua
 ```
 
-### 2. Konfigurasi Environment
-
-Buat file `.env`:
-
-```env
-DATABASE_URL=mysql://user:password@localhost:3306/db_name
-APP_PORT=8080
-```
-
-### 3. Install SeaORM CLI (opsional)
+Untuk database baru, jalankan seed awal (semua aman diulang), lalu
+login ulang agar menu dan permission masuk token:
 
 ```bash
-cargo install sea-orm-cli
+mysql -u <user> -p -P 3307 -h 127.0.0.1 actix_db < api/seed_menus.sql
+mysql -u <user> -p -P 3307 -h 127.0.0.1 actix_db < api/seed_permissions.sql
+mysql -u <user> -p -P 3307 -h 127.0.0.1 actix_db < api/seed_notification_templates.sql
+mysql -u <user> -p -P 3307 -h 127.0.0.1 actix_db < api/seed_reports.sql
 ```
 
-### 4. Migration Database
-
-```bash
-sea-orm-cli migrate up
-```
-
-### 5. Jalankan Server API
-
-```bash
-cargo run
-```
-
-API akan berjalan di:
-
-```
-http://localhost:8080
-```
-
----
-
-## 🌐 Frontend Setup (Next.js)
-
-### 1. Masuk ke Folder Frontend
-
-```bash
-cd ../frontend
-```
-
-### 2. Install Dependencies
-
-```bash
-npm install
-# atau
-yarn install
-```
-
-### 3. Konfigurasi Environment
-
-Buat file `.env.local`:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8080
-```
-
-### 4. Jalankan Development Server
-
-```bash
-npm run dev
-```
-
-Frontend akan berjalan di:
-
-```
-http://localhost:3000
-```
-
----
-
-## 🔗 Contoh Konfigurasi Axios
-
-```javascript
-import axios from 'axios';
-
-const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
-});
-
-export default api;
-```
-
----
-
-## 🗂️ Contoh Zustand Store
-
-```javascript
-import { create } from 'zustand';
-
-const useAuthStore = create((set) => ({
-  user: null,
-  setUser: (user) => set({ user }),
-  logout: () => set({ user: null }),
-}));
-
-export default useAuthStore;
-```
-
----
-
-## 🔐 Authentication Flow (Opsional)
-
-1. User login dari frontend
-2. Frontend kirim request ke API menggunakan Axios
-3. Backend validasi dan mengembalikan token (JWT)
-4. Token disimpan di Zustand / LocalStorage
-5. Digunakan untuk request selanjutnya
-
----
-
-## 📌 Best Practice
-
-* Gunakan **migration** untuk perubahan database
-* Pisahkan **handler, service, dan repository** di backend
-* Gunakan **Zustand** hanya untuk global state
-* Hindari hardcoded URL (gunakan env)
-
----
-
-## 🧪 Testing (Opsional)
-
-### Backend
-
-```bash
-cargo test
-```
-
-### Frontend
-
-```bash
-npm run test
-```
-
----
-
-## 📄 Lisensi
-
-Project ini menggunakan lisensi **MIT**.
-
----
-
-## ✨ Author
-
-**Denmas Yono Santoso**
-Fullstack Developer
-
----
-
-Jika kamu ingin README ini disesuaikan dengan:
-
-* framework Rust tertentu (Axum / Actix)
-* fitur autentikasi JWT
-* Docker / Docker Compose
-* Struktur folder yang lebih spesifik
-
-silakan beri tahu 👍
-
-Isinya sudah mencakup:
-
-* Deskripsi project (backend & frontend)
-* Tech stack
-* Struktur folder
-* Cara setup backend (Rust + SeaORM + MySQL)
-* Cara setup frontend (Next.js + Zustand + Axios + Bootstrap 5)
-* Contoh konfigurasi Axios & Zustand
-* Best practice & flow authentication
-* Siap dipakai untuk repository GitHub
-
-Kalau mau, saya bisa:
-
-* Menyesuaikan dengan **Axum atau Actix-web** secara spesifik
-* Menambahkan **Docker & docker-compose**
-* Menambahkan **JWT auth flow detail**
-* Mengubah README ke **bahasa Inggris**
-* Menyesuaikan dengan struktur project kamu yang sudah ada
-
-Tinggal bilang mau difokuskan ke bagian mana 🔧✨
+`docker-compose.yml` menyediakan service api/bo/onboarding/portal.
+Catatan: mapping port api di compose (`8000`) belum diselaraskan
+dengan port dengar API (`8080`).

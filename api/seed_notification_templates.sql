@@ -1,6 +1,6 @@
 -- Template bawaan yayasan 1 (dipakai yayasan lain yang belum punya
 -- template sendiri). Aman dijalankan ulang.
--- Variabel: {{nama}} {{yayasan}} {{link_verifikasi}} {{va_number}}
+-- Variabel: {{nama}} {{yayasan}} {{link_verifikasi}} {{link_reset}} {{va_number}}
 -- {{nominal}} {{jatuh_tempo}} {{jenis_pembayaran}} {{tanggal_bayar}}
 INSERT INTO `notification_templates`
   (`foundation_id`, `channel`, `type`, `name`, `subject`, `body`, `is_active`)
@@ -10,6 +10,9 @@ VALUES
    'Halo {{nama}},\n\nTerima kasih sudah mendaftar di {{yayasan}}. Klik tautan berikut untuk verifikasi akun Anda:\n{{link_verifikasi}}\n\nTautan berlaku 24 jam.', 1),
   (1, 'whatsapp', 'verifikasi_registrasi', 'WA Verifikasi Registrasi', NULL,
    'Halo {{nama}}, terima kasih sudah mendaftar di {{yayasan}}. Verifikasi akun Anda di sini: {{link_verifikasi}}', 1),
+  (1, 'email', 'reset_password', 'Email Reset Password',
+   'Reset Password {{yayasan}}',
+   'Halo {{nama}},\n\nKlik tautan berikut untuk mengatur ulang password Anda:\n{{link_reset}}\n\nTautan berlaku 1 jam. Abaikan email ini bila Anda tidak memintanya.', 1),
   (1, 'email', 'va_registrasi', 'Email VA Registrasi',
    'Nomor Virtual Account Registrasi {{yayasan}}',
    'Halo {{nama}},\n\nPembayaran registrasi Anda sebesar {{nominal}} dapat dilakukan melalui Virtual Account:\n{{va_number}}\n\nBatas pembayaran: {{jatuh_tempo}}.', 1),

@@ -11,7 +11,7 @@ import CardHeader from '@/components/ui/CardHeader';
 import ColumnFilterRow from '@/components/ui/ColumnFilterRow';
 
 const TYPES = [
-  'verifikasi_registrasi', 'va_registrasi', 'va_uang_pangkal', 'va_spp',
+  'verifikasi_registrasi', 'reset_password', 'va_registrasi', 'va_uang_pangkal', 'va_spp',
   'pembayaran_sukses', 'reminder_pembayaran',
 ];
 const EMPTY = {

@@ -3,9 +3,9 @@
 Cargo.lock
 *.db
 *.sqlite
-# Backend (Rust)
+# Rust
 
-# Frontend (Next.js)
+# Next.js
 package-lock.json
 # Logs
 *.log
@@ -19,5 +19,3 @@ yarn-error.log*
 *.swo
 *~
 node_modules
-
-# DocManager: isi folder uploads tidak dilacak (kecuali .gitkeep)

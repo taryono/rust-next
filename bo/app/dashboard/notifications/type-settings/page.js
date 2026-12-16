@@ -10,6 +10,7 @@ import CardHeader from '@/components/ui/CardHeader';
 const TYPE_LABELS = {
   '*': 'Semua Jenis',
   verifikasi_registrasi: 'Verifikasi Registrasi',
+  reset_password: 'Reset Password',
   va_registrasi: 'VA Registrasi',
   va_uang_pangkal: 'VA Uang Pangkal',
   va_spp: 'VA SPP',

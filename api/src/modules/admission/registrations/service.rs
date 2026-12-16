@@ -80,7 +80,7 @@ impl RegistrationService {
 
         let (items, total) = self
             .repository
-            .find_all(&params, foundation_id.unwrap_or(1))
+            .find_all(&params, foundation_id.unwrap_or(0)) // None = mode semua yayasan (0), bukan yayasan 1
             .await?;
 
         let responses: Vec<RegistrationResponse> =

@@ -606,8 +606,9 @@ impl NotificationService {
 
     /// Jenis pesan bawaan; jenis tambahan dari template yayasan
     /// ikut ditampilkan di halaman kelola.
-    pub const KNOWN_TYPES: [&'static str; 6] = [
+    pub const KNOWN_TYPES: [&'static str; 7] = [
         "verifikasi_registrasi",
+        "reset_password",
         "va_registrasi",
         "va_uang_pangkal",
         "va_spp",

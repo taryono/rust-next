@@ -18,7 +18,7 @@ rencana. Hal yang belum ada disebut eksplisit di bagian akhir.
 | `packages/` | Package bersama `@sekolah/*` untuk ketiga portal |
 | `scripts/` | Skrip pemeriksa: smoke test API, cakupan menu |
 | `docs/` | Dokumen dan SQL milik pemilik project |
-| `docker-compose.yml` | Orkestrasi container api/bo/onboarding/portal + MySQL DocManager |
+| `docker-compose.yml` | Orkestrasi container api/bo/onboarding/portal |
 
 ## 2. Backend API (`api/`)
 
@@ -188,6 +188,7 @@ Modul `platform/notifications`, semua percobaan kirim tercatat di
   di provider.
 - **Template per yayasan + jenis**: `notification_templates`
   (unik per yayasan+channel+jenis) untuk `verifikasi_registrasi`,
+  `reset_password` (email saja, dipakai alur lupa password),
   `va_registrasi`, `va_uang_pangkal`, `va_spp`, `pembayaran_sukses`,
   `reminder_pembayaran`, dengan placeholder `{{variabel}}`.
   Yayasan tanpa template sendiri jatuh ke template yayasan 1.
@@ -196,6 +197,10 @@ Modul `platform/notifications`, semua percobaan kirim tercatat di
   menonaktifkan per yayasan+channel+jenis (termasuk `type='*'` untuk
   menolak semua email, misalnya), alasan wajib saat menonaktifkan.
   Kiriman yang nonaktif tidak dikirim dan tercatat `skipped` + alasan.
+  Email auth (verifikasi registrasi dan reset password) juga menghormati
+  pengaturan ini (keputusan 2026-12-16): yayasan yang menonaktifkan jenis
+  itu atau semua email membuat user baru tidak menerima tautan verifikasi
+  dan user lupa password tidak menerima tautan reset, tercatat `skipped`.
 - Halaman bo: Kirim Email, Kirim WhatsApp, Log Pengiriman,
   Template Notifikasi, Kelola Jenis Pengiriman.
 

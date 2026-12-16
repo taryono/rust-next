@@ -6,6 +6,7 @@
 use crate::config::database::Database;
 use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
+use crate::filters::global_search::GlobalSearch;
 use crate::utils::pagination::PaginationParams;
 // use chrono::NaiveDate;
 use entity::user_profiles::{self, Entity as UserProfile};
@@ -57,6 +58,26 @@ impl UserProfileRepository {
         if let Some(fid) = foundation_id {
             query = query.filter(user_profiles::Column::FoundationId.eq(fid));
         }
+
+        // Pencarian global + filter per kolom, sama seperti modul lain;
+        // sebelumnya search dan f_<kolom> diabaikan diam-diam di sini.
+        let db_name = self.db.get_db_name()?;
+        query = GlobalSearch::apply_from_entity::<UserProfile>(
+            self.conn(),
+            query,
+            &db_name,
+            params.search.as_deref(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        query = GlobalSearch::apply_column_filters_from_entity::<UserProfile>(
+            self.conn(),
+            query,
+            &db_name,
+            &params.column_filters(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
         // Apply sorting
         if let Some(ref sort_by) = params.sort_by {
             let is_desc = params.sort_order.as_deref() == Some("desc");

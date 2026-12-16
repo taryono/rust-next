@@ -5,6 +5,7 @@
 use crate::config::database::Database;
 use sea_orm::sea_query::ExprTrait as _;
 use crate::errors::AppError;
+use crate::filters::global_search::GlobalSearch;
 use crate::utils::pagination::PaginationParams;
 use entity::{
     foundation_regulations::{self, Entity as FoundationRegulation},
@@ -180,6 +181,26 @@ impl FoundationRegulationRepository {
         if let Some(fid) = foundation_id {
             query = query.filter(foundation_regulations::Column::FoundationId.eq(fid));
         }
+
+        // Pencarian global + filter per kolom, sama seperti modul lain;
+        // sebelumnya search dan f_<kolom> diabaikan diam-diam di sini.
+        let db_name = self.db.get_db_name()?;
+        query = GlobalSearch::apply_from_entity::<FoundationRegulation>(
+            self.conn(),
+            query,
+            &db_name,
+            params.search.as_deref(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        query = GlobalSearch::apply_column_filters_from_entity::<FoundationRegulation>(
+            self.conn(),
+            query,
+            &db_name,
+            &params.column_filters(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
 
         query = query.order_by_desc(foundation_regulations::Column::UpdatedAt);
 

@@ -244,8 +244,9 @@ impl AuthService {
 
     /// Buat token sekali pakai (token lama sejenis dibatalkan) lalu
     /// kirim emailnya lewat Mandrill, memakai template per yayasan
-    /// bila ada. Tanpa konfigurasi Mandrill, token tetap dibuat dan
-    /// kegagalan tercatat di notification_logs.
+    /// bila ada, menghormati notification_type_settings yayasan user.
+    /// Tanpa konfigurasi Mandrill, token tetap dibuat dan kegagalan
+    /// tercatat di notification_logs.
     async fn send_auth_token_email(&self, user: &entity::users::Model, purpose: &str) {
         let now = chrono::Utc::now();
         if let Ok(old) = entity::auth_tokens::Entity::find()
@@ -328,7 +329,42 @@ impl AuthService {
         let subject = render(&subject);
         let body = render(&body);
 
-        let (status, provider_response) = self.send_mandrill(user, &subject, &body).await;
+        // Hormati pengaturan jenis pengiriman yayasan user (keputusan
+        // 2026-12-16): jenis spesifik menang atas "*". Bila dimatikan,
+        // email tidak dikirim dan tercatat skipped tanpa tautan token.
+        let mut disabled_reason: Option<String> = None;
+        for t in [template_type, "*"] {
+            if let Ok(Some(row)) = entity::notification_type_settings::Entity::find()
+                .filter(entity::notification_type_settings::Column::FoundationId.eq(user.foundation_id))
+                .filter(entity::notification_type_settings::Column::Channel.eq("email"))
+                .filter(entity::notification_type_settings::Column::Type.eq(t))
+                .one(self.repository.conn())
+                .await
+            {
+                if row.is_active == 0 {
+                    disabled_reason = Some(row.reason.unwrap_or_else(|| {
+                        if t == "*" {
+                            "Semua pengiriman email dinonaktifkan yayasan ini".to_string()
+                        } else {
+                            format!("Jenis {template_type} via email dinonaktifkan yayasan ini")
+                        }
+                    }));
+                }
+                break;
+            }
+        }
+        let (status, provider_response, body) = match disabled_reason {
+            Some(reason) => (
+                "skipped".to_string(),
+                Some(reason),
+                format!("[{template_type}] dilewati: jenis pengiriman dinonaktifkan"),
+            ),
+            None => {
+                let (status, provider_response) =
+                    self.send_mandrill(user, &subject, &body).await;
+                (status, provider_response, body)
+            }
+        };
         let log = entity::notification_logs::ActiveModel {
             foundation_id: Set(user.foundation_id),
             channel: Set("email".into()),

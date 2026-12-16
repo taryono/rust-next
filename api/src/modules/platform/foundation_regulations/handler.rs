@@ -7,6 +7,7 @@ use super::dto::{
     ToggleFoundationRegulationRequest, UpdateFoundationRegulationConfigRequest,
 };
 use crate::app_state::AppState;
+use crate::context::service_context::ServiceContext;
 use crate::errors::AppError;
 use crate::utils::{
     pagination::{PaginatedResponse, PaginationParams},
@@ -53,7 +54,6 @@ pub async fn get_by_foundation_code(
     params(
         ("page" = Option<i64>, Query, description = "Page number (default: 1)"),
         ("per_page" = Option<i64>, Query, description = "Items per page (default: 10)"),
-        ("foundation_id" = Option<i64>, Query, description = "Filter by foundation ID"),
     ),
     responses(
         (status = 200, description = "List of foundation regulations", body = PaginatedResponse<FoundationRegulationResponse>)
@@ -63,11 +63,13 @@ pub async fn get_by_foundation_code(
 pub async fn get_all(
     app_state: web::Data<AppState>,
     query: web::Query<PaginationParams>,
-    foundation_id: web::Query<Option<i64>>,
+    ctx: ServiceContext,
 ) -> Result<HttpResponse, AppError> {
+    // foundation_id hanya dari JWT; 0 = mode semua yayasan.
+    let foundation_id = if ctx.foundation_id == 0 { None } else { Some(ctx.foundation_id) };
     let result = app_state
         .foundation_regulation_service
-        .get_all(query.into_inner(), foundation_id.into_inner())
+        .get_all(query.into_inner(), foundation_id)
         .await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(result)))
 }
@@ -88,10 +90,12 @@ pub async fn get_all(
 pub async fn get_by_id(
     app_state: web::Data<AppState>,
     id: web::Path<i64>,
+    ctx: ServiceContext,
 ) -> Result<HttpResponse, AppError> {
+    let foundation_id = if ctx.foundation_id == 0 { None } else { Some(ctx.foundation_id) };
     let result = app_state
         .foundation_regulation_service
-        .get_by_id(id.into_inner())
+        .get_by_id(id.into_inner(), foundation_id)
         .await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(result)))
 }

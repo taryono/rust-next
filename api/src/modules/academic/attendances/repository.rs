@@ -6,6 +6,7 @@ use sea_orm::sea_query::ExprTrait as _;
 use crate::config::database::Database;
 use crate::context::ServiceContext;
 use crate::errors::AppError;
+use crate::filters::global_search::GlobalSearch;
 use crate::utils::pagination::PaginationParams;
 use entity::attendances::{self, Entity as Attendance};
 use sea_orm::{
@@ -55,6 +56,26 @@ impl AttendanceRepository {
         let foundation_id = ctx.foundation_id;
         let mut query =
             Attendance::find().filter(sea_orm::Condition::any().add(sea_orm::sea_query::Expr::value(foundation_id).eq(0)).add(attendances::Column::FoundationId.eq(foundation_id)));
+
+        // Pencarian global + filter per kolom, sama seperti modul lain;
+        // sebelumnya search dan f_<kolom> diabaikan diam-diam di sini.
+        let db_name = self.db.get_db_name()?;
+        query = GlobalSearch::apply_from_entity::<Attendance>(
+            self.conn(),
+            query,
+            &db_name,
+            params.search.as_deref(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
+        query = GlobalSearch::apply_column_filters_from_entity::<Attendance>(
+            self.conn(),
+            query,
+            &db_name,
+            &params.column_filters(),
+        )
+        .await
+        .map_err(|e| AppError::DatabaseError(e.to_string()))?;
         // Apply sorting
         if let Some(ref sort_by) = params.sort_by {
             let is_desc = params.sort_order.as_deref() == Some("desc");
